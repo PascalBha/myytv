@@ -13,6 +13,17 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 4.2
+- Aperçu du Direct beaucoup plus rapide : démarre 0,25 s après l'arrêt du curseur (au lieu de 0,7 s), l'image s'affiche dès 0,5 s reçue, et le lecteur est réutilisé d'une chaîne à l'autre (pas de réinitialisation).
+
+## Nouveautés 4.1
+- Code parental créé directement à la première ouverture d'une catégorie adulte (code à 4 chiffres + confirmation), puis demandé à chaque fois. Le contenu adulte est toujours masqué tant que le code n'a pas été saisi.
+
+## Nouveautés 4.0 — Code parental
+- Réglages › Contrôle parental : créer un code à 4 chiffres (saisi deux fois), le modifier (ancien code puis nouveau code deux fois) ou le supprimer (code actuel demandé).
+- Les catégories adultes (Direct, Films, Séries) demandent le code ; elles sont repérées par leur nom (Adult, Adulte, XXX, +18, 18+…). Tant que le code n'est pas saisi, leur contenu n'apparaît ni dans « Tout », ni dans la recherche, ni en zappant. Un favori ou un élément de l'historique adulte demande aussi le code.
+- Le code reste valable jusqu'au retour à l'accueil ou à la fermeture de l'appli.
+
 ## Nouveautés 3.9
 - Réglages › Actualiser maintenant : pourcentage de 0 à 100 % pendant la mise à jour (chaînes, puis films, puis séries).
 - Accueil : les ronds marche/arrêt, Réglages et le bouton du compte ne sont plus coupés quand ils sont sélectionnés.

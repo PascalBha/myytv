@@ -21,8 +21,9 @@ import androidx.media3.ui.PlayerView
 /**
  * Aperçu vidéo de la chaîne sélectionnée dans le guide Direct.
  *
- * - On attend que le curseur s'arrête (~0,7 s) avant de lancer le flux,
- *   pour ne pas solliciter le serveur à chaque chaîne survolée.
+ * - Démarrage quasi immédiat (0,25 s après l'arrêt du curseur, juste assez pour ne pas
+ *   ouvrir une connexion à chaque chaîne quand on fait défiler vite).
+ * - Le même lecteur est réutilisé d'une chaîne à l'autre : pas de réinitialisation du décodeur.
  * - Le lecteur est complètement libéré avant d'ouvrir le plein écran ou de quitter l'écran :
  *   beaucoup d'abonnements n'autorisent qu'une seule connexion à la fois.
  */
@@ -43,14 +44,15 @@ class LivePreview(
 
     /** Le curseur est sur cette chaîne : lance l'aperçu après un court délai. */
     fun focus(e: Entry) {
-        if (current?.id == e.id && player != null) return
+        if (current?.id == e.id && player?.isPlaying == true) return
         pending?.let { handler.removeCallbacks(it) }
-        stopPlayer()
+        // coupe tout de suite le flux précédent (une seule connexion à la fois), sans détruire le lecteur
+        player?.stop()
         current = e
         showCover()
         val r = Runnable { if (current?.id == e.id) startPreview(e) }
         pending = r
-        handler.postDelayed(r, 700)
+        handler.postDelayed(r, 250)
     }
 
     /** Relance l'aperçu de la dernière chaîne (retour du plein écran). */
@@ -85,6 +87,7 @@ class LivePreview(
         }
         attempt = 0
         spinner.visibility = View.VISIBLE
+        player?.let { load(it); return }
 
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(Net.USER_AGENT)
@@ -93,7 +96,7 @@ class LivePreview(
             .setReadTimeoutMs(10_000)
         // Petit tampon : l'aperçu démarre vite et consomme peu de mémoire
         val loadControl = DefaultLoadControl.Builder()
-            .setBufferDurationsMs(4_000, 10_000, 1_000, 1_500)
+            .setBufferDurationsMs(3_000, 10_000, 500, 1_000)  // l'image démarre dès 0,5 s reçue
             .build()
         val p = ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
             .setLoadControl(loadControl)
@@ -122,7 +125,7 @@ class LivePreview(
                     attempt++; load(p)
                 } else {
                     // La chaîne ne répond pas : on laisse simplement le logo
-                    stopPlayer(); showCover()
+                    p.stop(); showCover()
                 }
             }
         })
@@ -134,8 +137,9 @@ class LivePreview(
     private fun load(p: ExoPlayer) {
         val (u, mime) = attempts[attempt]
         val b = MediaItem.Builder().setUri(u)
-            .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(6_000).build())
+            .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(5_000).build())
         if (mime != null) b.setMimeType(mime)
+        p.volume = AppSettings.previewVolume
         p.setMediaItem(b.build())
         p.prepare()
         p.playWhenReady = true

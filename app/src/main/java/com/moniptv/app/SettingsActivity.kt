@@ -93,6 +93,23 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        header("CONTRÔLE PARENTAL")
+        row("Code parental", "Code à 4 chiffres demandé pour ouvrir les catégories adultes (Direct, Films, Séries)",
+            value = { if (Parental.hasPin) "Activé" else "Pas encore créé (demandé à la 1re ouverture)" }) { refresh ->
+            if (!Parental.hasPin) {
+                createParentalPin { refreshers.forEach { it() } }
+            } else {
+                AlertDialog.Builder(this)
+                    .setTitle("Code parental")
+                    .setItems(arrayOf("Modifier le code", "Supprimer le code")) { _, which ->
+                        if (which == 0) changeParentalPin { refreshers.forEach { it() } }
+                        else removeParentalPin { refreshers.forEach { it() } }
+                    }
+                    .setNegativeButton(R.string.no, null)
+                    .show()
+            }
+        }
+
         header("HISTORIQUE DE VISIONNAGE")
         row("Voir l'historique", "Chaînes, films et séries regardés — maintenir OK sur un élément pour le retirer",
             value = { historySummary() }) { _ ->
@@ -109,7 +126,7 @@ class SettingsActivity : AppCompatActivity() {
                     val grp = groups.getOrNull(which)
                     AlertDialog.Builder(this)
                         .setMessage(if (grp == null) "Effacer tout l'historique de visionnage ?" else "Effacer l'historique ${grp.label} ?")
-                        .setPositiveButton(R.string.yes) { _, _ ->
+                        .setPositiveButton("Effacer") { _, _ ->
                             WatchHistory.clear(this, grp)
                             toast("Historique effacé")
                             refreshers.forEach { it() }

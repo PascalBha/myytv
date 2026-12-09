@@ -58,6 +58,9 @@ object Repo {
                 setM3u(withContext(Dispatchers.Default) { M3uParser.parse(text) })
             }
         }
+        // catégories adultes (protégées par le code parental)
+        Parental.adultCategoryIds.clear()
+        categories.values.flatten().filter { Parental.isAdultName(it.name) }.forEach { Parental.adultCategoryIds += it.id }
         return categories[kind].orEmpty() to entries[kind].orEmpty()
     }
 

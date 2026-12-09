@@ -26,6 +26,11 @@ fun Kind?.accentRes(): Int = when (this) {
 
 /** Ouvre un élément : fiche pour un film ou une série, lecture directe pour une chaîne ou un épisode. */
 fun Activity.openEntry(list: List<Entry>, entry: Entry) {
+    // contenu adulte : code parental demandé (depuis les favoris, l'historique ou la recherche)
+    if (Parental.isAdult(entry) && Parental.locked) {
+        requireParentalPin { openEntry(list, entry) }
+        return
+    }
     val isEpisode = entry.url?.contains("/series/") == true && entry.kind != Kind.SERIES
     if (entry.kind == Kind.SERIES || (entry.kind == Kind.MOVIE && !isEpisode)) {
         Repo.detail = entry
@@ -33,6 +38,7 @@ fun Activity.openEntry(list: List<Entry>, entry: Entry) {
         return
     }
     val playable = list.filter { it.url != null && it.kind == entry.kind }
+        .filter { it == entry || !Parental.locked || !Parental.isAdult(it) }
     Repo.playlist = playable
     startActivity(
         Intent(this, PlayerActivity::class.java)
@@ -55,6 +61,7 @@ fun Activity.ensureAccount(): Boolean {
     Favorites.init(this)
     AppSettings.init(this)
     WatchHistory.init(this)
+    Parental.init(this)
     if (Repo.account != null) return true
     val saved = AccountStore.load(this)
     if (saved == null) {

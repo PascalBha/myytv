@@ -174,6 +174,8 @@ class HomeActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // retour à l'accueil : les catégories adultes se reverrouillent
+        Parental.unlocked = false
         if (::favAdapter.isInitialized) {
             // Appli restée ouverte en arrière-plan : on rafraîchit si les listes ont plus de 20 min
             if (Repo.isStale()) {

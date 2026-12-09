@@ -37,7 +37,7 @@ class MainActivity : AppCompatActivity() {
 
     private enum class Mode { LIST, LIVE, GRID }
 
-    private class Cat(val label: String, val test: (Entry) -> Boolean)
+    private class Cat(val label: String, val adult: Boolean = false, val test: (Entry) -> Boolean)
 
     private lateinit var search: EditText
     private lateinit var progress: ProgressBar
@@ -237,7 +237,7 @@ class MainActivity : AppCompatActivity() {
     private fun confirmClear(grp: WatchHistory.Group?) {
         AlertDialog.Builder(this)
             .setMessage(if (grp == null) "Effacer tout l'historique de visionnage ?" else "Effacer l'historique ${grp.label} ?")
-            .setPositiveButton(R.string.yes) { _, _ ->
+            .setPositiveButton("Effacer") { _, _ ->
                 WatchHistory.clear(this, grp)
                 toast("Historique effacé")
                 loadHistory()
@@ -288,10 +288,14 @@ class MainActivity : AppCompatActivity() {
                     val (c, list) = Repo.load(k)
                     entries += list
                     if (!searchMode) {
-                        serverCats += c.map { cat -> Cat(cat.name) { e: Entry -> e.categoryId == cat.id } }
+                        serverCats += c.map { cat ->
+                            val adult = Parental.isAdultName(cat.name)
+                            Cat(if (adult) "${cat.name}  (code)" else cat.name, adult) { e: Entry -> e.categoryId == cat.id }
+                        }
                         val known = c.map { it.id }.toHashSet()
                         list.map { it.categoryId }.distinct().filter { it !in known }.forEach { id ->
-                            serverCats += Cat(if (id.isBlank()) "Autres" else id) { e: Entry -> e.categoryId == id }
+                            val adult = Parental.isAdultName(id)
+                            serverCats += Cat(if (id.isBlank()) "Autres" else if (adult) "$id  (code)" else id, adult) { e: Entry -> e.categoryId == id }
                         }
                     }
                 }
@@ -330,6 +334,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun selectCategory(pos: Int) {
         if (pos !in cats.indices) return
+        if (cats[pos].adult && Parental.locked) {
+            requireParentalPin { selectCategory(pos) }
+            return
+        }
         selected = pos
         catAdapter.selected = pos
         applyFilter()
@@ -339,8 +347,11 @@ class MainActivity : AppCompatActivity() {
     private fun applyFilter() {
         val q = search.text.toString().trim()
         val cat = cats.getOrNull(selected)
+        // code parental : le contenu adulte n'apparaît que dans sa catégorie, une fois le code saisi
+        val hideAdult = Parental.locked
         shown = all.filter { e ->
-            (cat == null || cat.test(e)) && (q.isEmpty() || e.name.contains(q, ignoreCase = true))
+            (cat == null || cat.test(e)) && (q.isEmpty() || e.name.contains(q, ignoreCase = true)) &&
+                !(hideAdult && Parental.isAdult(e))
         }
         when (mode) {
             Mode.LIST -> rowAdapter.submit(shown.map { row(it) })
