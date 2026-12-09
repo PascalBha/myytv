@@ -81,7 +81,11 @@ class SettingsActivity : AppCompatActivity() {
                 AppSettings.maxQuality = values[i]; refresh()
             }
         }
-        row("Afficher le débit pendant la lecture", "Débit de la connexion et résolution, en haut à droite",
+        row("Afficher l'heure pendant la lecture", "Direct, films et séries : en haut à gauche, avec la barre de lecture",
+            value = { if (AppSettings.showClock) "Oui" else "Non" }) { refresh ->
+            AppSettings.showClock = !AppSettings.showClock; refresh()
+        }
+        row("Afficher le débit pendant la lecture", "Chaînes en direct : 5 barres, débit et résolution en haut à droite, avec la barre de lecture",
             value = { if (AppSettings.showStats) "Oui" else "Non" }) { refresh ->
             AppSettings.showStats = !AppSettings.showStats; refresh()
         }

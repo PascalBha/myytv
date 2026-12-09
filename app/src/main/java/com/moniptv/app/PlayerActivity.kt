@@ -149,6 +149,10 @@ class PlayerActivity : AppCompatActivity() {
                 })
             }
         playerView.keepScreenOn = true
+        // Heure (en haut à gauche) et débit (en haut à droite) : affichés avec la barre de lecture
+        playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { vis ->
+            showTopInfo(vis == View.VISIBLE)
+        })
         applySettings()
         // La roue crantée de la barre de lecture ouvre notre menu (langue audio, sous-titres, qualité)
         playerView.findViewById<View>(androidx.media3.ui.R.id.exo_settings)?.setOnClickListener { openPlayerMenu() }
@@ -194,7 +198,6 @@ class PlayerActivity : AppCompatActivity() {
         }
 
         if (AppSettings.showStats) {
-            stats.visibility = View.VISIBLE
             p.addAnalyticsListener(object : AnalyticsListener {
                 override fun onBandwidthEstimate(
                     eventTime: AnalyticsListener.EventTime, totalLoadTimeMs: Int, totalBytesLoaded: Long, bitrateEstimate: Long,
@@ -344,12 +347,38 @@ class PlayerActivity : AppCompatActivity() {
         return parts.joinToString(" · ")
     }
 
+    private val clockTick = object : Runnable {
+        override fun run() {
+            findViewById<TextView>(R.id.playerClock).text =
+                java.text.SimpleDateFormat("HH:mm", Locale.FRANCE).format(java.util.Date())
+            playerView.postDelayed(this, 10_000)
+        }
+    }
+
+    /** Affiche ou masque l'heure et le débit en même temps que la barre de lecture (selon les Réglages). */
+    private fun showTopInfo(visible: Boolean) {
+        val clock = findViewById<TextView>(R.id.playerClock)
+        playerView.removeCallbacks(clockTick)
+        if (visible && AppSettings.showClock) {
+            clockTick.run()
+            clock.visibility = View.VISIBLE
+        } else {
+            clock.visibility = View.GONE
+        }
+        // le débit ne concerne que les chaînes en direct ; l'heure s'affiche partout (direct, films, séries)
+        val e = Repo.playlist.getOrNull(index)
+        val isLive = e != null && e.kind == Kind.LIVE && !e.id.startsWith("replay-")
+        findViewById<View>(R.id.statsBox).visibility =
+            if (visible && AppSettings.showStats && isLive) View.VISIBLE else View.GONE
+    }
+
     private fun updateStats() {
         val p = player ?: return
         val h = p.videoSize.height
         val res = if (h > 0) "${h}p" else "…"
         val mbps = if (bitrate > 0) String.format(Locale.FRANCE, "%.1f Mb/s", bitrate / 1e6) else "mesure…"
         stats.text = "Débit $mbps  ·  $res"
+        findViewById<SignalBars>(R.id.signalBars)?.setBitrate(bitrate)
     }
 
     private fun play(i: Int) {
@@ -377,6 +406,7 @@ class PlayerActivity : AppCompatActivity() {
         playerView.removeCallbacks(stallWatchdog)
         errorText.visibility = View.GONE
         showOverlay()
+        showTopInfo(playerView.isControllerFullyVisible)
         start()
     }
 
@@ -512,6 +542,7 @@ class PlayerActivity : AppCompatActivity() {
     override fun onStop() {
         super.onStop()
         if (::playerView.isInitialized) {
+            playerView.removeCallbacks(clockTick)
             playerView.removeCallbacks(reconnect)
             playerView.removeCallbacks(stallWatchdog)
         }

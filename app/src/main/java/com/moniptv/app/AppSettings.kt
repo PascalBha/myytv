@@ -61,6 +61,11 @@ object AppSettings {
 
     val previewVolume: Float get() = if (previewMode == 2) 1f else 0f
 
+    /** Afficher l'heure en haut à gauche avec la barre de lecture. */
+    var showClock: Boolean
+        get() = p.getBoolean("afficher_heure", true)
+        set(v) = p.edit().putBoolean("afficher_heure", v).apply()
+
     /** Décalage horaire appliqué au guide TV, en heures (-12 à +12). */
     var epgOffsetHours: Int
         get() = p.getInt("decalage_guide", 0)

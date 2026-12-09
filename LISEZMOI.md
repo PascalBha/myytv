@@ -13,6 +13,16 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 5.0
+- L'heure s'affiche en haut à gauche avec la barre de lecture partout (direct, films, séries) ; le débit (5 barres) seulement pour les chaînes en direct.
+
+## Nouveautés 4.9
+- Lecture : l'heure s'affiche en haut à gauche et le débit (5 barres) en haut à droite, en même temps que la barre de lecture (pause / lecture), et disparaissent avec elle.
+- Réglages › Lecture : « Afficher l'heure pendant la lecture » et « Afficher le débit pendant la lecture » (Oui / Non) pour les ajouter ou les retirer.
+
+## Nouveautés 4.8
+- Lecture : indicateur de débit à 5 barres (rouge = faible, orange = moyen, vert = bon) qui monte et descend avec le débit, à côté du débit et de la résolution (Réglages › Afficher le débit pendant la lecture).
+
 ## Nouveautés 4.7
 - Films / Séries : jaquettes plus petites, 5 par ligne (au moins) sur télé.
 - Flèche retour (Films, Séries, Direct, fiche, Réglages, Replay, épisodes) : n'est plus coupée quand elle est sélectionnée.
