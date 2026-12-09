@@ -51,6 +51,11 @@ class LiveAdapter(
     override fun onBindViewHolder(h: VH, position: Int) {
         val e = items[position]
         h.num.text = (position + 1).toString()
+        if (grid && !h.itemView.hasFocus()) {
+            // vue recyclée : on repart d'une vignette normale
+            h.itemView.scaleX = 1f; h.itemView.scaleY = 1f; h.itemView.translationZ = 0f
+            h.title.paint.isFakeBoldText = false
+        }
         h.title.text = e.name
         h.logo.load(e.logo) {
             placeholder(R.drawable.ic_live)
@@ -88,7 +93,14 @@ class LiveAdapter(
             if (p != RecyclerView.NO_POSITION) onLongClick(p)
             true
         }
-        h.itemView.setOnFocusChangeListener { _, hasFocus ->
+        h.itemView.setOnFocusChangeListener { v, hasFocus ->
+            if (grid) {
+                // vignette sélectionnée : grossit un peu et passe devant ses voisines
+                val s = if (hasFocus) 1.07f else 1f
+                v.animate().scaleX(s).scaleY(s).translationZ(if (hasFocus) 12f else 0f).setDuration(150).start()
+                h.title.paint.isFakeBoldText = hasFocus
+                h.title.invalidate()
+            }
             val p = h.bindingAdapterPosition
             if (hasFocus && p != RecyclerView.NO_POSITION) onFocus(p)
         }

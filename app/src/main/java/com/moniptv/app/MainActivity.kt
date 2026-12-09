@@ -139,6 +139,10 @@ class MainActivity : AppCompatActivity() {
             Mode.LIVE -> {
                 // Télé : chaînes en vignettes paysage, 3 par ligne ; téléphone : liste
                 rvItems.layoutManager = if (liveGrid) GridLayoutManager(this, 3) else LinearLayoutManager(this)
+                if (liveGrid) {
+                    val pad = (10 * resources.displayMetrics.density).toInt()
+                    rvItems.setPadding(pad, pad, pad, pad)
+                }
                 rvItems.adapter = liveAdapter
                 if (liveGrid) {
                     // plus de place pour la grille : catégories et panneau un peu plus étroits
@@ -160,6 +164,9 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             Mode.GRID -> {
+                // marge pour que la jaquette agrandie (sélection) ne soit pas coupée sur les bords
+                val pad = (12 * resources.displayMetrics.density).toInt()
+                rvItems.setPadding(pad, pad, pad, pad)
                 val grid = GridLayoutManager(this, 3)
                 rvItems.layoutManager = grid
                 rvItems.adapter = posterAdapter

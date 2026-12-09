@@ -29,11 +29,18 @@ class PosterAdapter(
         val rating: TextView = v.findViewById(R.id.rating)
         val star: ImageView = v.findViewById(R.id.star)
         val title: TextView = v.findViewById(R.id.title)
+        val info: TextView = v.findViewById(R.id.info)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val v = LayoutInflater.from(parent.context).inflate(R.layout.item_poster, parent, false)
-        v.focusZoom(1.08f)
+        // sélection : la jaquette grossit et passe devant ses voisines (ombre plus marquée)
+        v.setOnFocusChangeListener { view, hasFocus ->
+            val s = if (hasFocus) 1.1f else 1f
+            view.animate().scaleX(s).scaleY(s).translationZ(if (hasFocus) 14f else 0f).setDuration(150).start()
+            (view as android.view.ViewGroup).findViewById<TextView>(R.id.title).paint.isFakeBoldText = hasFocus
+            view.findViewById<TextView>(R.id.title).invalidate()
+        }
         return VH(v)
     }
 
@@ -41,7 +48,14 @@ class PosterAdapter(
 
     override fun onBindViewHolder(h: VH, position: Int) {
         val e = items[position]
+        if (!h.itemView.hasFocus()) {
+            // vue recyclée : on repart d'une jaquette normale
+            h.itemView.scaleX = 1f; h.itemView.scaleY = 1f; h.itemView.translationZ = 0f
+            h.title.paint.isFakeBoldText = false
+        }
         h.title.text = e.name
+        h.info.text = e.info
+        h.info.visibility = if (e.info.isBlank()) View.INVISIBLE else View.VISIBLE  // même hauteur pour toutes les jaquettes
         h.placeholderTitle.text = e.name
         h.placeholderTitle.visibility = if (e.logo.isNullOrBlank()) View.VISIBLE else View.GONE
         h.poster.load(e.logo) {

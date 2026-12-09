@@ -84,10 +84,15 @@ class XtreamApi(account: Account) {
                         val ext = o.str("container_extension").ifBlank { "mp4" }
                         Entry(id, o.str("name"), o.str("stream_icon").ifBlank { null },
                             o.str("category_id"), kind, "$base/movie/$user/$pass/$id.$ext",
-                            rating = rating(o.str("rating")))
+                            rating = rating(o.str("rating")),
+                            info = listInfo(o.str("year").ifBlank { o.str("release_date") }.ifBlank {
+                                // année entre parenthèses dans le nom : « Titre (2023) »
+                                Regex("""[(\[]((19|20)\d{2})[)\]]""").find(o.str("name"))?.groupValues?.get(1).orEmpty()
+                            }, o.str("genre")))
                     }
                     Kind.SERIES -> Entry(o.str("series_id"), o.str("name"), o.str("cover").ifBlank { null },
-                        o.str("category_id"), kind, null, rating = rating(o.str("rating")))
+                        o.str("category_id"), kind, null, rating = rating(o.str("rating")),
+                        info = listInfo(o.str("releaseDate").ifBlank { o.str("release_date") }.ifBlank { o.str("year") }, o.str("genre")))
                 }
             }
         }
@@ -231,6 +236,13 @@ class XtreamApi(account: Account) {
         is JSONArray -> (0 until b.length()).map { b.optString(it) }.firstOrNull { it.isNotBlank() && it != "null" }
         is String -> b.takeIf { it.isNotBlank() && it != "null" }
         else -> null
+    }
+
+    /** « 2024 · Action » (premier genre seulement), ou ce qui est disponible. */
+    private fun listInfo(dateOrName: String, genre: String): String {
+        val y = year(dateOrName)
+        val g = genre.split(',', '/', '|').firstOrNull()?.trim().orEmpty()
+        return listOf(y, g).filter { it.isNotEmpty() }.joinToString(" · ")
     }
 
     private fun year(s: String): String = Regex("""(19|20)\d{2}""").find(s)?.value.orEmpty()

@@ -31,6 +31,8 @@ data class Entry(
     val catchupDays: Int = 0,
     /** Autres adresses à essayer si la première ne marche pas (replay). */
     val altUrls: List<String> = emptyList(),
+    /** Films, séries : année et genre affichés sous la jaquette (« 2024 · Action »), si le serveur les donne. */
+    val info: String = "",
 )
 
 /** Une émission du guide TV complet (passée ou à venir), utilisée pour le replay. */
