@@ -137,8 +137,8 @@ class MainActivity : AppCompatActivity() {
                 rvItems.adapter = rowAdapter
             }
             Mode.LIVE -> {
-                // Télé : chaînes en vignettes, 5 par ligne ; téléphone : liste
-                rvItems.layoutManager = if (liveGrid) GridLayoutManager(this, 5) else LinearLayoutManager(this)
+                // Télé : chaînes en vignettes paysage, 3 par ligne ; téléphone : liste
+                rvItems.layoutManager = if (liveGrid) GridLayoutManager(this, 3) else LinearLayoutManager(this)
                 rvItems.adapter = liveAdapter
                 if (liveGrid) {
                     // plus de place pour la grille : catégories et panneau un peu plus étroits

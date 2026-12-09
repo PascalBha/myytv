@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Vignette de chaîne (Direct en grille) : logo, numéro, nom, REPLAY, favori, programme en cours + avancement -->
+<!-- Vignette paysage de chaîne (Direct en grille, 3 par ligne) : logo, numéro, nom, REPLAY, favori, programme en cours + avancement -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -12,7 +12,7 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="58dp"
         android:background="@drawable/logo_plate">
 
         <ImageView
@@ -20,7 +20,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null"
-            android:padding="8dp"
+            android:padding="7dp"
             android:scaleType="fitCenter" />
 
         <TextView
@@ -68,7 +68,7 @@
             android:fontFamily="sans-serif-medium"
             android:singleLine="true"
             android:textColor="@color/text"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/replayBadge"
@@ -81,7 +81,7 @@
             android:paddingEnd="4dp"
             android:text="REPLAY"
             android:textColor="@color/text"
-            android:textSize="8sp"
+            android:textSize="9sp"
             android:visibility="gone" />
     </LinearLayout>
 
@@ -96,7 +96,7 @@
         android:singleLine="true"
         android:text=" "
         android:textColor="@color/text_dim"
-        android:textSize="11sp" />
+        android:textSize="12sp" />
 
     <ProgressBar
         android:id="@+id/progressNow"
