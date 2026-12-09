@@ -30,6 +30,8 @@ class MainActivity : AppCompatActivity() {
         const val EXTRA_QUERY = "query"
         /** Ouvre l'écran « Tous les favoris ». */
         const val EXTRA_FAVORITES = "favorites"
+        /** Ouvre l'écran « Historique de visionnage ». */
+        const val EXTRA_HISTORY = "history"
         private const val FAV_INDEX = 1
     }
 
@@ -50,6 +52,7 @@ class MainActivity : AppCompatActivity() {
     private var kinds: List<Kind> = listOf(Kind.LIVE)
     private var searchMode = false
     private var favoritesMode = false
+    private var historyMode = false
     private var cats: List<Cat> = emptyList()
     private var all: List<Entry> = emptyList()
     private var shown: List<Entry> = emptyList()
@@ -59,6 +62,8 @@ class MainActivity : AppCompatActivity() {
     /** Position de la catégorie « Replay » (Direct), -1 s'il n'y en a pas. */
     private var replayIndex = -1
     private val epgPending = HashSet<String>()
+    /** Aperçu vidéo de la chaîne sélectionnée (Direct, grand écran). */
+    private var preview: LivePreview? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,7 +73,8 @@ class MainActivity : AppCompatActivity() {
 
         val query = intent.getStringExtra(EXTRA_QUERY)
         favoritesMode = intent.getBooleanExtra(EXTRA_FAVORITES, false)
-        searchMode = query != null || favoritesMode
+        historyMode = intent.getBooleanExtra(EXTRA_HISTORY, false)
+        searchMode = query != null || favoritesMode || historyMode
         val kind = runCatching { Kind.valueOf(intent.getStringExtra(EXTRA_KIND) ?: "") }.getOrNull() ?: Kind.LIVE
         kinds = if (searchMode) Kind.values().toList() else listOf(kind)
         mode = when {
@@ -79,6 +85,7 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<TextView>(R.id.headerTitle).text = when {
             favoritesMode -> getString(R.string.favorites)
+            historyMode -> "Historique"
             searchMode -> getString(R.string.search_title)
             else -> kind.label
         }
@@ -105,8 +112,11 @@ class MainActivity : AppCompatActivity() {
             shown.getOrNull(pos)?.let { e ->
                 if (mode == Mode.LIVE && selected == replayIndex && e.catchupDays > 0) {
                     Repo.replayChannel = e
+                    preview?.stop()
                     startActivity(android.content.Intent(this, ReplayActivity::class.java))
                 } else {
+                    // libérer la connexion de l'aperçu avant d'ouvrir le plein écran
+                    preview?.stop()
                     openEntry(shown, e)
                 }
             }
@@ -125,7 +135,16 @@ class MainActivity : AppCompatActivity() {
             Mode.LIVE -> {
                 rvItems.layoutManager = LinearLayoutManager(this)
                 rvItems.adapter = liveAdapter
-                if (resources.getBoolean(R.bool.wide)) findViewById<View>(R.id.livePanel).visibility = View.VISIBLE
+                if (resources.getBoolean(R.bool.wide)) {
+                    findViewById<View>(R.id.livePanel).visibility = View.VISIBLE
+                    val box = findViewById<View>(R.id.previewBox)
+                    // cadre au format télé (16:9) sur toute la largeur du panneau
+                    box.post {
+                        if (box.width > 0) box.layoutParams = box.layoutParams.apply { height = box.width * 9 / 16 }
+                    }
+                    preview = LivePreview(this, findViewById(R.id.previewView),
+                        findViewById(R.id.panelLogo), findViewById(R.id.previewSpinner))
+                }
             }
             Mode.GRID -> {
                 val grid = GridLayoutManager(this, 3)
@@ -147,9 +166,84 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // retour du plein écran : l'aperçu reprend sur la chaîne sélectionnée
+        if (AppSettings.previewMode > 0) preview?.resume()
         // Les favoris ont pu changer ailleurs (fiche, lecteur, accueil)
-        if (::rowAdapter.isInitialized && favoritesMode) loadFavorites()
+        if (::rowAdapter.isInitialized && historyMode) loadHistory()
+        else if (::rowAdapter.isInitialized && favoritesMode) loadFavorites()
         else if (::rowAdapter.isInitialized && !loading && all.isNotEmpty()) applyFilter()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        preview?.stop()
+    }
+
+    /** Écran « Historique » : ce qui a été regardé, le plus récent en premier. */
+    private fun loadHistory() {
+        val items = WatchHistory.all()
+        all = items.map { it.entry }
+        historyTimes = items.associate { it.entry to it.time }
+        val g = WatchHistory.Group.values()
+        cats = listOf(Cat("Tout (${all.size})") { true }) + g.map { grp ->
+            Cat("${grp.label} (${WatchHistory.count(grp)})") { e: Entry -> WatchHistory.groupOf(e) == grp }
+        }
+        catAdapter.submit(cats.map { RowAdapter.Row(it.label, null) })
+        selected = selected.coerceIn(0, cats.size - 1)
+        catAdapter.selected = selected
+        loading = false
+        progress.visibility = View.GONE
+        applyFilter()
+        status.text = if (shown.isEmpty()) "Rien dans l'historique pour l'instant."
+        else "${shown.size} élément(s)  ·  maintenir OK pour retirer ou effacer"
+    }
+
+    private var historyTimes: Map<Entry, Long> = emptyMap()
+
+    private fun historyLabel(e: Entry): String? {
+        val t = historyTimes[e] ?: return null
+        val dayFmt = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.FRANCE)
+        val sameDay = dayFmt.format(java.util.Date(t)) == dayFmt.format(java.util.Date())
+        val fmt = if (sameDay) "'Aujourd''hui' HH:mm" else "dd/MM HH:mm"
+        return java.text.SimpleDateFormat(fmt, java.util.Locale.FRANCE).format(java.util.Date(t))
+    }
+
+    /** Historique : maintenir OK pour retirer un élément ou effacer une partie. */
+    private fun historyMenu(e: Entry) {
+        val grp = WatchHistory.groupOf(e)
+        val items = arrayOf(
+            "Retirer « ${e.name} » de l'historique",
+            "Effacer tout l'historique ${grp.label}",
+            "Effacer tout l'historique",
+            if (Favorites.isFav(e)) "Retirer des favoris" else "Ajouter aux favoris",
+        )
+        AlertDialog.Builder(this)
+            .setTitle(e.name)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> { WatchHistory.remove(this, e); toast("Retiré de l'historique"); loadHistory() }
+                    1 -> confirmClear(grp)
+                    2 -> confirmClear(null)
+                    3 -> {
+                        val now = Favorites.toggle(this, e)
+                        toast(getString(if (now) R.string.fav_added else R.string.fav_removed))
+                        loadHistory()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun confirmClear(grp: WatchHistory.Group?) {
+        AlertDialog.Builder(this)
+            .setMessage(if (grp == null) "Effacer tout l'historique de visionnage ?" else "Effacer l'historique ${grp.label} ?")
+            .setPositiveButton(R.string.yes) { _, _ ->
+                WatchHistory.clear(this, grp)
+                toast("Historique effacé")
+                loadHistory()
+            }
+            .setNegativeButton(R.string.no, null)
+            .show()
     }
 
     /** Écran « Tous les favoris » : rien à télécharger, tout est sur l'appareil. */
@@ -173,6 +267,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun load() {
+        if (historyMode) {
+            loadHistory()
+            rvItems.post { rvItems.getChildAt(0)?.requestFocus() }
+            return
+        }
         if (favoritesMode) {
             loadFavorites()
             rvItems.post { rvItems.getChildAt(0)?.requestFocus() }
@@ -252,6 +351,7 @@ class MainActivity : AppCompatActivity() {
             status.text = when {
                 shown.isNotEmpty() && selected == replayIndex -> "${shown.size} chaîne(s) avec replay — OK pour voir les émissions passées"
                 shown.isNotEmpty() -> "${shown.size} élément(s)"
+                historyMode -> "Rien dans l'historique ici."
                 selected == FAV_INDEX || favoritesMode -> "Aucun favori ici pour l'instant."
                 selected == replayIndex -> "Aucune chaîne avec replay."
                 else -> getString(R.string.empty)
@@ -262,7 +362,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun row(e: Entry) = RowAdapter.Row(
         e.name, e.logo, Favorites.isFav(e),
-        tag = if (favoritesMode && Favorites.isOnHome(e)) "ACCUEIL" else null,
+        tag = when {
+            historyMode -> historyLabel(e)
+            favoritesMode && Favorites.isOnHome(e) -> "ACCUEIL"
+            else -> null
+        },
     )
 
     /** Écran Favoris : maintenir OK propose d'afficher sur l'accueil ou de retirer. */
@@ -299,6 +403,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleFavorite(pos: Int) {
         val e = shown.getOrNull(pos) ?: return
+        if (historyMode) {
+            historyMenu(e)
+            return
+        }
         if (favoritesMode) {
             favoriteMenu(e)
             return
@@ -347,6 +455,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.panelName).text = e.name
         updatePanelEpg(e)
         if (Epg.cached(e.id) == null && Epg.available) requestEpg(e)
+        if (AppSettings.previewMode > 0) preview?.focus(e) else preview?.stop()
     }
 
     private fun updatePanelEpg(e: Entry) {

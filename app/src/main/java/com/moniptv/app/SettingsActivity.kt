@@ -86,6 +86,49 @@ class SettingsActivity : AppCompatActivity() {
             AppSettings.showStats = !AppSettings.showStats; refresh()
         }
 
+        row("Aperçu des chaînes en direct", "Petite vidéo de la chaîne sélectionnée, à droite du guide",
+            value = { AppSettings.previewModes[AppSettings.previewMode.coerceIn(0, 2)] }) { refresh ->
+            choose("Aperçu des chaînes en direct", AppSettings.previewModes, AppSettings.previewMode.coerceIn(0, 2)) { i ->
+                AppSettings.previewMode = i; refresh()
+            }
+        }
+
+        header("HISTORIQUE DE VISIONNAGE")
+        row("Voir l'historique", "Chaînes, films et séries regardés — maintenir OK sur un élément pour le retirer",
+            value = { historySummary() }) { _ ->
+            startActivity(android.content.Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_HISTORY, true))
+        }
+        row("Effacer l'historique", "Direct, films, séries ou tout l'historique",
+            value = { "" }) { refresh ->
+            val groups = WatchHistory.Group.values()
+            val labels = groups.map { "Historique ${it.label} (${WatchHistory.count(it)})" } +
+                "Tout l'historique (${WatchHistory.count()})"
+            AlertDialog.Builder(this)
+                .setTitle("Effacer l'historique")
+                .setItems(labels.toTypedArray()) { _, which ->
+                    val grp = groups.getOrNull(which)
+                    AlertDialog.Builder(this)
+                        .setMessage(if (grp == null) "Effacer tout l'historique de visionnage ?" else "Effacer l'historique ${grp.label} ?")
+                        .setPositiveButton(R.string.yes) { _, _ ->
+                            WatchHistory.clear(this, grp)
+                            toast("Historique effacé")
+                            refreshers.forEach { it() }
+                        }
+                        .setNegativeButton(R.string.no, null)
+                        .show()
+                }
+                .setNegativeButton(R.string.no, null)
+                .show()
+        }
+        row("Enregistrer l'historique", "Désactivez pour ne plus garder de trace de ce qui est regardé",
+            value = { if (WatchHistory.enabled) "Oui" else "Non" }) { refresh ->
+            WatchHistory.enabled = !WatchHistory.enabled; refresh()
+        }
+
+        header("MISE À JOUR DES LISTES")
+        row("Actualiser maintenant", "Les listes se mettent à jour à chaque lancement et toutes les 20 min ; OK pour forcer",
+            value = { refreshState }) { refresh -> refreshNow(refresh) }
+
         header("HEURE ET GUIDE TV")
         row("Heure et fuseau horaire", "OK pour ouvrir les réglages Date et heure du Fire TV",
             value = { SimpleDateFormat("EEEE d MMMM · HH:mm", Locale.FRANCE).format(Date()) }) { refresh ->
@@ -109,7 +152,7 @@ class SettingsActivity : AppCompatActivity() {
             value = { lastSpeed }) { refresh -> runSpeedTest(refresh) }
 
         header("COMPTE")
-        row("Se déconnecter", "Supprime le compte et les favoris de cet appareil", value = { "" }) { _ ->
+        row("Se déconnecter", "Supprime le compte, les favoris et l'historique de cet appareil", value = { "" }) { _ ->
             AlertDialog.Builder(this)
                 .setTitle(R.string.logout)
                 .setMessage(R.string.logout_confirm)
@@ -198,6 +241,50 @@ class SettingsActivity : AppCompatActivity() {
         } else {
             @Suppress("DEPRECATION")
             cm.activeNetworkInfo?.typeName ?: "Non connecté"
+        }
+    }
+
+    private fun historySummary(): String {
+        val n = WatchHistory.count()
+        if (n == 0) return "Vide"
+        return WatchHistory.Group.values().joinToString("  ·  ") { "${it.label} ${WatchHistory.count(it)}" }
+    }
+
+    private var refreshing = false
+    private var refreshState: String = ""
+        get() = field.ifBlank {
+            val t = Repo.lastUpdate
+            if (t == 0L) "" else "Dernière : " + SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(t))
+        }
+
+    /** Redemande au serveur les chaînes, films et séries, et annonce les nouveautés. */
+    private fun refreshNow(refresh: () -> Unit) {
+        if (refreshing) return
+        refreshing = true
+        refreshState = "Mise à jour…"
+        refresh()
+        Repo.invalidate()
+        Epg.clear()
+        lifecycleScope.launch {
+            try {
+                val parts = mutableListOf<String>()
+                for (k in listOf(Kind.LIVE, Kind.MOVIE, Kind.SERIES)) {
+                    val n = Repo.load(k).second.size
+                    val before = AppSettings.lastCount(k)
+                    AppSettings.setLastCount(k, n)
+                    val plus = if (before >= 0 && n > before) " (+${n - before})" else ""
+                    val noun = when (k) { Kind.LIVE -> "chaînes"; Kind.MOVIE -> "films"; Kind.SERIES -> "séries" }
+                    parts += "$n $noun$plus"
+                }
+                refreshState = "À jour : " + parts.joinToString(" · ")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                refreshState = "Échec : ${e.message ?: e.javaClass.simpleName}"
+            } finally {
+                refreshing = false
+                refresh()
+            }
         }
     }
 

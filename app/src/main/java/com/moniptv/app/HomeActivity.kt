@@ -34,6 +34,11 @@ class HomeActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         if (!ensureAccount()) return
+        // À chaque lancement de l'appli : listes et guide TV redemandés au serveur (nouveautés)
+        if (savedInstanceState == null) {
+            Repo.invalidate()
+            Epg.clear()
+        }
         setContentView(R.layout.activity_home)
         installLivingBackground()
 
@@ -49,6 +54,19 @@ class HomeActivity : AppCompatActivity() {
         findViewById<View>(R.id.accountChip).apply {
             focusZoom(1.04f)
             setOnClickListener { accountMenu() }
+        }
+        // Marche / arrêt : ferme complètement l'appli (rien ne reste en veille).
+        // Le compte, les favoris, l'historique et les réglages restent enregistrés sur l'appareil.
+        findViewById<View>(R.id.btnPower).apply {
+            focusZoom(1.1f)
+            setOnClickListener {
+                finishAffinity()
+                finishAndRemoveTask()
+                // laisse le temps aux dernières sauvegardes de s'écrire, puis arrête le processus
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    android.os.Process.killProcess(android.os.Process.myPid())
+                }, 400)
+            }
         }
         findViewById<View>(R.id.btnSettings).apply {
             focusZoom(1.1f)
@@ -113,54 +131,36 @@ class HomeActivity : AppCompatActivity() {
         tile.setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_KIND, kind.name))
         }
-        // Coins arrondis sur les affiches
-        listOf(R.id.p1, R.id.p2, R.id.p3).forEach { tile.findViewById<View>(it).clipToOutline = true }
+        // Pas de jaquettes sur les tuiles : seulement la photo et le titre
+        listOf(R.id.p1, R.id.p2, R.id.p3).forEach { tile.findViewById<View>(it).visibility = View.GONE }
     }
 
-    /**
-     * Affiche 3 images de l'abonnement en éventail sur chaque tuile :
-     * logos de chaînes (Direct), affiches de films, affiches de séries. Change chaque jour.
-     */
+    /** Charge les listes en arrière-plan et annonce les nouveautés (chaînes, films, séries). */
     private fun loadPreviews() {
         val slots = listOf(R.id.tileLive to Kind.LIVE, R.id.tileMovies to Kind.MOVIE, R.id.tileSeries to Kind.SERIES)
         lifecycleScope.launch {
             delay(400) // laisse l'accueil s'afficher d'abord
-            val day = System.currentTimeMillis() / 86_400_000L
-            for ((tileId, kind) in slots) {
+            val news = mutableListOf<String>()
+            for ((_, kind) in slots) {
                 try {
                     val (_, list) = Repo.load(kind)
-                    val withImg = list.filter { !it.logo.isNullOrBlank() }
-                    val rnd = java.util.Random(day * 31 + kind.ordinal)
-                    val picks = if (withImg.size <= 3) withImg
-                    else generateSequence { withImg[rnd.nextInt(withImg.size)] }.take(60).distinctBy { it.logo }.take(3).toList()
-                    val tile = findViewById<View>(tileId)
-                    listOf(R.id.p1, R.id.p2, R.id.p3).forEachIndexed { i, pid ->
-                        val iv = tile.findViewById<ImageView>(pid)
-                        val e = picks.getOrNull(i) ?: return@forEachIndexed
-                        if (kind == Kind.LIVE) {
-                            iv.scaleType = ImageView.ScaleType.FIT_CENTER
-                            val pad = (6 * resources.displayMetrics.density).toInt()
-                            iv.setPadding(pad, pad, pad, pad)
-                        }
-                        iv.load(e.logo) {
-                            crossfade(true)
-                            listener(
-                                onSuccess = { _, _ ->
-                                    iv.alpha = 0f
-                                    iv.visibility = View.VISIBLE
-                                    iv.animate().alpha(1f).setDuration(300).start()
-                                },
-                                onError = { _, _ -> iv.visibility = View.INVISIBLE },
-                            )
-                        }
-                    }
+                    val before = AppSettings.lastCount(kind)
+                    if (before >= 0 && list.size > before) news += newLabel(kind, list.size - before)
+                    AppSettings.setLastCount(kind, list.size)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    // pas d'aperçu : la tuile garde simplement son illustration
+                    // serveur injoignable : on réessaiera à la prochaine ouverture
                 }
             }
+            if (news.isNotEmpty()) toast("Mis à jour : " + news.joinToString("  ·  "))
         }
+    }
+
+    private fun newLabel(kind: Kind, n: Int) = when (kind) {
+        Kind.LIVE -> if (n > 1) "$n nouvelles chaînes" else "1 nouvelle chaîne"
+        Kind.MOVIE -> if (n > 1) "$n nouveaux films" else "1 nouveau film"
+        Kind.SERIES -> if (n > 1) "$n nouvelles séries" else "1 nouvelle série"
     }
 
     private val clockTick = object : Runnable {
@@ -175,6 +175,12 @@ class HomeActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (::favAdapter.isInitialized) {
+            // Appli restée ouverte en arrière-plan : on rafraîchit si les listes ont plus de 20 min
+            if (Repo.isStale()) {
+                Repo.invalidate()
+                Epg.clear()
+                loadPreviews()
+            }
             refreshFavorites()
             refreshPseudo()
             findViewById<View>(R.id.clock)?.let { it.removeCallbacks(clockTick); clockTick.run() }

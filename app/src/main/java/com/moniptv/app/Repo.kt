@@ -10,6 +10,19 @@ object Repo {
 
     private val categories = HashMap<Kind, List<Category>>()
     private val entries = HashMap<Kind, List<Entry>>()
+    private val loadedAt = HashMap<Kind, Long>()
+
+    /** Au-delà de ce délai, les listes sont redemandées au serveur (nouveautés). */
+    const val MAX_AGE_MS = 20 * 60 * 1000L
+
+    /** Heure de la dernière mise à jour des listes (0 = jamais). */
+    val lastUpdate: Long get() = loadedAt.values.maxOrNull() ?: 0L
+
+    /** Une des listes déjà chargées date de plus de 20 minutes. */
+    fun isStale(): Boolean {
+        val now = System.currentTimeMillis()
+        return loadedAt.values.any { now - it > MAX_AGE_MS }
+    }
 
     /** Liste en cours de lecture (pour zapper d'une chaîne à l'autre). */
     var playlist: List<Entry> = emptyList()
@@ -25,18 +38,21 @@ object Repo {
             val list = all.filter { it.kind == k }
             entries[k] = list
             categories[k] = list.map { it.categoryId }.distinct().map { Category(it, it) }
+            loadedAt[k] = System.currentTimeMillis()
         }
     }
 
     suspend fun load(kind: Kind): Pair<List<Category>, List<Entry>> {
         val acc = account ?: throw IOException("aucun compte configuré")
-        if (!entries.containsKey(kind)) {
+        val age = System.currentTimeMillis() - (loadedAt[kind] ?: 0L)
+        if (!entries.containsKey(kind) || age > MAX_AGE_MS) {
             if (acc.isXtream) {
                 val api = XtreamApi(acc)
                 val cats = api.categories(kind)
                 val list = api.entries(kind)
                 categories[kind] = cats
                 entries[kind] = list
+                loadedAt[kind] = System.currentTimeMillis()
             } else {
                 val text = Net.get(Net.normalizeUrl(acc.m3uUrl, trimSlash = false))
                 setM3u(withContext(Dispatchers.Default) { M3uParser.parse(text) })
@@ -49,6 +65,7 @@ object Repo {
     fun invalidate() {
         categories.clear()
         entries.clear()
+        loadedAt.clear()
     }
 
     fun clear() {

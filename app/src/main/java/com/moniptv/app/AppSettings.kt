@@ -48,6 +48,19 @@ object AppSettings {
         get() = p.getBoolean("afficher_debit", false)
         set(v) = p.edit().putBoolean("afficher_debit", v).apply()
 
+    /** Nombre d'éléments vus à la dernière mise à jour (pour annoncer les nouveautés). */
+    fun lastCount(kind: Kind) = p.getInt("nb_${kind.name}", -1)
+    fun setLastCount(kind: Kind, n: Int) = p.edit().putInt("nb_${kind.name}", n).apply()
+
+    /** Aperçu vidéo dans le guide Direct : 0 désactivé, 1 sans le son, 2 avec le son. */
+    var previewMode: Int
+        get() = p.getInt("apercu_direct", 2)
+        set(v) = p.edit().putInt("apercu_direct", v).apply()
+
+    val previewModes = listOf("Désactivé", "Image seule (sans le son)", "Image et son")
+
+    val previewVolume: Float get() = if (previewMode == 2) 1f else 0f
+
     /** Décalage horaire appliqué au guide TV, en heures (-12 à +12). */
     var epgOffsetHours: Int
         get() = p.getInt("decalage_guide", 0)

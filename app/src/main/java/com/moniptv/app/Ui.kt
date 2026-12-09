@@ -44,6 +44,7 @@ fun Activity.openEntry(list: List<Entry>, entry: Entry) {
 fun Activity.logout() {
     AccountStore.clear(this)
     Favorites.clear(this)
+    WatchHistory.clear(this)
     Repo.clear()
     startActivity(Intent(this, LoginActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     finish()
@@ -53,6 +54,7 @@ fun Activity.logout() {
 fun Activity.ensureAccount(): Boolean {
     Favorites.init(this)
     AppSettings.init(this)
+    WatchHistory.init(this)
     if (Repo.account != null) return true
     val saved = AccountStore.load(this)
     if (saved == null) {

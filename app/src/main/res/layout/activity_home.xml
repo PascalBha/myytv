@@ -63,6 +63,20 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <!-- Quitter l'appli (marche / arrêt) -->
+        <ImageView
+            android:id="@+id/btnPower"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/btn_power"
+            android:clickable="true"
+            android:contentDescription="Quitter"
+            android:focusable="true"
+            android:padding="11dp"
+            android:src="@drawable/ic_power"
+            android:tint="@color/power_tint" />
+
         <!-- Réglages -->
         <ImageView
             android:id="@+id/btnSettings"

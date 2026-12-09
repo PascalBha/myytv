@@ -13,6 +13,20 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 3.8
+- Accueil : plus de jaquettes de films / logos de chaînes sur les tuiles Direct, Films et Séries (seulement la photo et le titre).
+
+## Nouveautés 3.7
+- Accueil : bouton marche / arrêt à côté de l'engrenage (gris, rouge quand il est sélectionné) pour quitter complètement l'appli (plus rien en veille) ; le compte, les favoris, l'historique et les réglages sont gardés.
+
+## Nouveautés 3.6
+- Réglages › Historique de visionnage : voir ce qui a été regardé (Direct, Films, Séries, avec la date), retirer un élément (maintenir OK), effacer l'historique Direct, Films, Séries ou tout. Option pour ne plus enregistrer l'historique.
+- Mise à jour automatique des listes : à chaque lancement de l'appli, puis toutes les 20 min si elle reste ouverte. Les nouveautés sont annoncées sur l'accueil (« Mis à jour : 12 nouveaux films… »). Réglages › Actualiser maintenant pour forcer.
+
+## Nouveautés 3.5
+- Direct : aperçu vidéo de la chaîne sélectionnée dans le panneau de droite (démarre quand le curseur s'arrête, coupé avant le plein écran). Réglage : Désactivé / Image seule / Image et son.
+- Coupure réseau : reconnexion beaucoup plus rapide (0,5 s, 1 s, 2 s puis toutes les 3 s au lieu de 1 à 10 s), blocage détecté en 6 s au lieu de 15 s, serveur muet abandonné après 8 s au lieu de 20 s, redémarrage dès 2 s chargées.
+
 ## Nouveautés 3.3 / 3.4
 
 - Accueil : jusqu'à 5 favoris **choisis par vous**, dans l'ordre voulu (maintenir OK pour déplacer

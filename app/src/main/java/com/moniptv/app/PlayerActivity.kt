@@ -66,7 +66,7 @@ class PlayerActivity : AppCompatActivity() {
     private var attempt = 0
     /** Reconnexions automatiques après une coupure (remis à zéro dès que l'image revient). */
     private var retries = 0
-    private val maxRetries = 8
+    private val maxRetries = 12
     /** Position à reprendre après une coupure (films, séries). */
     private var resumeAt = 0L
     private val reconnect = Runnable { start() }
@@ -98,8 +98,8 @@ class PlayerActivity : AppCompatActivity() {
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(Net.USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(20_000)
-            .setReadTimeoutMs(30_000)
+            .setConnectTimeoutMs(8_000)   // serveur muet : on abandonne vite et on réessaie
+            .setReadTimeoutMs(10_000)
         val dataSource = DefaultDataSource.Factory(this, http)
 
         // Mémoire tampon plus grande : absorbe les petites coupures du serveur ou du Wi-Fi
@@ -107,8 +107,8 @@ class PlayerActivity : AppCompatActivity() {
             .setBufferDurationsMs(
                 15_000,  // garder au moins 15 s d'avance
                 40_000,  // jusqu'à 40 s d'avance
-                2_500,   // démarrer dès 2,5 s chargées
-                5_000,   // après une coupure, repartir avec 5 s d'avance
+                1_500,   // démarrer dès 1,5 s chargée
+                2_000,   // après une coupure, repartir dès 2 s chargées
             )
             .setTargetBufferBytes(64 * 1024 * 1024)  // plafond 64 Mo (raisonnable sur Fire Stick)
             .setPrioritizeTimeOverSizeThresholds(false)
@@ -133,7 +133,7 @@ class PlayerActivity : AppCompatActivity() {
                             }
                             Player.STATE_BUFFERING -> {
                                 playerView.removeCallbacks(stallWatchdog)
-                                playerView.postDelayed(stallWatchdog, 15_000)
+                                playerView.postDelayed(stallWatchdog, 6_000)
                             }
                             Player.STATE_ENDED -> {
                                 // Un direct ne « finit » jamais : le serveur a coupé, on reconnecte
@@ -354,6 +354,7 @@ class PlayerActivity : AppCompatActivity() {
         index = ((i % list.size) + list.size) % list.size
         val e = list[index]
         val url = e.url ?: return
+        WatchHistory.record(this, e)
 
         attempts = buildList {
             add(url to null)
@@ -405,7 +406,7 @@ class PlayerActivity : AppCompatActivity() {
         recover(error.errorCodeName)
     }
 
-    /** Coupure : on reconnecte tout seul, de plus en plus patiemment (1, 2, 4… jusqu'à 10 s). */
+    /** Coupure : on reconnecte tout seul et vite (0,5 s, 1 s, 2 s puis toutes les 3 s). */
     private fun recover(reason: String) {
         val p = player ?: return
         playerView.removeCallbacks(stallWatchdog)
@@ -420,7 +421,7 @@ class PlayerActivity : AppCompatActivity() {
         if (!live && p.currentPosition > 0) resumeAt = p.currentPosition
         errorText.text = "Reconnexion… ($retries/$maxRetries)"
         errorText.visibility = View.VISIBLE
-        val delay = (1000L shl (retries - 1).coerceAtMost(4)).coerceAtMost(10_000L)
+        val delay = (500L shl (retries - 1).coerceAtMost(3)).coerceAtMost(3_000L)
         playerView.postDelayed(reconnect, delay)
     }
 
