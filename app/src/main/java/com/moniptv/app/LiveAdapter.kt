@@ -1,0 +1,86 @@
+package com.moniptv.app
+
+import android.annotation.SuppressLint
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
+import coil.load
+
+/** Liste des chaînes façon guide TV : numéro, logo, nom, programme en cours. */
+class LiveAdapter(
+    private val onClick: (Int) -> Unit,
+    private val onLongClick: (Int) -> Unit,
+    private val onFocus: (Int) -> Unit,
+    /** Demande le programme d'une chaîne (chargé en arrière-plan). */
+    private val requestEpg: (Entry) -> Unit,
+) : RecyclerView.Adapter<LiveAdapter.VH>() {
+
+    private var items: List<Entry> = emptyList()
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun submit(list: List<Entry>) {
+        items = list
+        notifyDataSetChanged()
+    }
+
+    fun indexOfId(id: String) = items.indexOfFirst { it.id == id }
+
+    class VH(v: View) : RecyclerView.ViewHolder(v) {
+        val num: TextView = v.findViewById(R.id.num)
+        val logo: ImageView = v.findViewById(R.id.logo)
+        val title: TextView = v.findViewById(R.id.title)
+        val star: ImageView = v.findViewById(R.id.star)
+        val replay: TextView = v.findViewById(R.id.replayBadge)
+        val now: TextView = v.findViewById(R.id.now)
+        val progress: ProgressBar = v.findViewById(R.id.progressNow)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_live, parent, false))
+
+    override fun getItemCount() = items.size
+
+    override fun onBindViewHolder(h: VH, position: Int) {
+        val e = items[position]
+        h.num.text = (position + 1).toString()
+        h.title.text = e.name
+        h.logo.load(e.logo) {
+            placeholder(R.drawable.ic_live)
+            error(R.drawable.ic_live)
+            crossfade(false)
+        }
+        h.star.visibility = if (Favorites.isFav(e)) View.VISIBLE else View.GONE
+        h.replay.visibility = if (e.catchupDays > 0) View.VISIBLE else View.GONE
+
+        val programs = Epg.cached(e.id)
+        val cur = Epg.current(programs)
+        if (cur != null) {
+            h.now.visibility = View.VISIBLE
+            h.now.text = "${Epg.time(cur.start)}  ·  ${cur.title}"
+            h.progress.visibility = View.VISIBLE
+            h.progress.progress = Epg.progress(cur)
+        } else {
+            h.now.visibility = View.GONE
+            h.progress.visibility = View.GONE
+            if (programs == null && Epg.available) requestEpg(e)
+        }
+
+        h.itemView.setOnClickListener {
+            val p = h.bindingAdapterPosition
+            if (p != RecyclerView.NO_POSITION) onClick(p)
+        }
+        h.itemView.setOnLongClickListener {
+            val p = h.bindingAdapterPosition
+            if (p != RecyclerView.NO_POSITION) onLongClick(p)
+            true
+        }
+        h.itemView.setOnFocusChangeListener { _, hasFocus ->
+            val p = h.bindingAdapterPosition
+            if (hasFocus && p != RecyclerView.NO_POSITION) onFocus(p)
+        }
+    }
+}

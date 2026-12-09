@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Thème neutre : graphite + blanc (les anciens noms sont gardés pour la compatibilité) -->
+    <color name="bg">#FF0D0E10</color>
+    <color name="surface">#FF17181B</color>
+    <color name="surface2">#FF212328</color>
+    <color name="line">#FF2F3238</color>
+    <color name="storm">#FF3A3D44</color>
+    <color name="storm_dark">#FF26282D</color>
+    <color name="storm_light">#FFC9CCD2</color>
+    <color name="bordeaux">#FFE9EAEC</color>
+    <color name="bordeaux_dark">#FFBFC2C8</color>
+    <color name="bordeaux_light">#FFFFFFFF</color>
+    <color name="gold">#FFF2C14E</color>
+    <color name="text">#FFF4F4F5</color>
+    <color name="text_dim">#FFA1A4AB</color>
+    <color name="error">#FFFF6B6B</color>
+    <color name="on_accent">#FF0D0E10</color>
+    <color name="live_red">#FFE5484D</color>
+</resources>

@@ -1,0 +1,373 @@
+package com.moniptv.app
+
+import android.os.Bundle
+import android.view.View
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import coil.load
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+/**
+ * Une rubrique avec ses catégories à gauche :
+ *  - Direct : guide TV (programme en cours) + panneau d'infos à droite
+ *  - Films / Séries : grille de jaquettes
+ *  - Recherche globale : liste mixte
+ */
+class MainActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_KIND = "kind"
+        const val EXTRA_QUERY = "query"
+        /** Ouvre l'écran « Tous les favoris ». */
+        const val EXTRA_FAVORITES = "favorites"
+        private const val FAV_INDEX = 1
+    }
+
+    private enum class Mode { LIST, LIVE, GRID }
+
+    private class Cat(val label: String, val test: (Entry) -> Boolean)
+
+    private lateinit var search: EditText
+    private lateinit var progress: ProgressBar
+    private lateinit var status: TextView
+    private lateinit var rvItems: RecyclerView
+    private lateinit var catAdapter: RowAdapter
+    private lateinit var rowAdapter: RowAdapter
+    private lateinit var liveAdapter: LiveAdapter
+    private lateinit var posterAdapter: PosterAdapter
+
+    private var mode = Mode.LIST
+    private var kinds: List<Kind> = listOf(Kind.LIVE)
+    private var searchMode = false
+    private var favoritesMode = false
+    private var cats: List<Cat> = emptyList()
+    private var all: List<Entry> = emptyList()
+    private var shown: List<Entry> = emptyList()
+    private var selected = 0
+    private var loading = false
+    private var focusedLive: Entry? = null
+    /** Position de la catégorie « Replay » (Direct), -1 s'il n'y en a pas. */
+    private var replayIndex = -1
+    private val epgPending = HashSet<String>()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (!ensureAccount()) return
+        setContentView(R.layout.activity_main)
+        installLivingBackground()
+
+        val query = intent.getStringExtra(EXTRA_QUERY)
+        favoritesMode = intent.getBooleanExtra(EXTRA_FAVORITES, false)
+        searchMode = query != null || favoritesMode
+        val kind = runCatching { Kind.valueOf(intent.getStringExtra(EXTRA_KIND) ?: "") }.getOrNull() ?: Kind.LIVE
+        kinds = if (searchMode) Kind.values().toList() else listOf(kind)
+        mode = when {
+            searchMode -> Mode.LIST
+            kind == Kind.LIVE -> Mode.LIVE
+            else -> Mode.GRID
+        }
+
+        findViewById<TextView>(R.id.headerTitle).text = when {
+            favoritesMode -> getString(R.string.favorites)
+            searchMode -> getString(R.string.search_title)
+            else -> kind.label
+        }
+        findViewById<View>(R.id.accentBar).setBackgroundResource(
+            if (searchMode) R.drawable.accent_series else kind.accentRes()
+        )
+        findViewById<View>(R.id.btnBack).apply {
+            focusZoom(1.1f)
+            setOnClickListener { finish() }
+        }
+
+        search = findViewById(R.id.search)
+        progress = findViewById(R.id.progress)
+        status = findViewById(R.id.status)
+        rvItems = findViewById(R.id.rvItems)
+
+        catAdapter = RowAdapter(showImages = false) { pos -> selectCategory(pos) }
+        findViewById<RecyclerView>(R.id.rvCategories).apply {
+            layoutManager = LinearLayoutManager(this@MainActivity)
+            adapter = catAdapter
+        }
+
+        val open: (Int) -> Unit = { pos ->
+            shown.getOrNull(pos)?.let { e ->
+                if (mode == Mode.LIVE && selected == replayIndex && e.catchupDays > 0) {
+                    Repo.replayChannel = e
+                    startActivity(android.content.Intent(this, ReplayActivity::class.java))
+                } else {
+                    openEntry(shown, e)
+                }
+            }
+        }
+        val fav: (Int) -> Unit = { pos -> toggleFavorite(pos) }
+        rowAdapter = RowAdapter(onLongClick = fav, onClick = open)
+        liveAdapter = LiveAdapter(onClick = open, onLongClick = fav, onFocus = { pos -> showLivePanel(pos) },
+            requestEpg = { e -> requestEpg(e) })
+        posterAdapter = PosterAdapter(onClick = open, onLongClick = fav)
+
+        when (mode) {
+            Mode.LIST -> {
+                rvItems.layoutManager = LinearLayoutManager(this)
+                rvItems.adapter = rowAdapter
+            }
+            Mode.LIVE -> {
+                rvItems.layoutManager = LinearLayoutManager(this)
+                rvItems.adapter = liveAdapter
+                if (resources.getBoolean(R.bool.wide)) findViewById<View>(R.id.livePanel).visibility = View.VISIBLE
+            }
+            Mode.GRID -> {
+                val grid = GridLayoutManager(this, 3)
+                rvItems.layoutManager = grid
+                rvItems.adapter = posterAdapter
+                rvItems.post {
+                    // autant de colonnes que la largeur le permet (≈ 150 dp par jaquette)
+                    val cell = 150 * resources.displayMetrics.density
+                    grid.spanCount = (rvItems.width / cell).toInt().coerceIn(2, 8)
+                }
+            }
+        }
+
+        search.setText(query.orEmpty())
+        search.doAfterTextChanged { applyFilter() }
+
+        load()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Les favoris ont pu changer ailleurs (fiche, lecteur, accueil)
+        if (::rowAdapter.isInitialized && favoritesMode) loadFavorites()
+        else if (::rowAdapter.isInitialized && !loading && all.isNotEmpty()) applyFilter()
+    }
+
+    /** Écran « Tous les favoris » : rien à télécharger, tout est sur l'appareil. */
+    private fun loadFavorites() {
+        all = Favorites.all()
+        fun isSeries(e: Entry) = e.kind == Kind.SERIES || e.url?.contains("/series/") == true
+        cats = listOf(
+            Cat("Tout (${all.size})") { true },
+            Cat("Direct (${all.count { it.kind == Kind.LIVE }})") { e: Entry -> e.kind == Kind.LIVE },
+            Cat("Films (${all.count { it.kind == Kind.MOVIE && !isSeries(it) }})") { e: Entry -> e.kind == Kind.MOVIE && !isSeries(e) },
+            Cat("Séries (${all.count { isSeries(it) }})") { e: Entry -> isSeries(e) },
+        )
+        catAdapter.submit(cats.map { RowAdapter.Row(it.label, null) })
+        selected = selected.coerceIn(0, cats.size - 1)
+        catAdapter.selected = selected
+        loading = false
+        progress.visibility = View.GONE
+        applyFilter()
+        if (all.isEmpty()) status.text = getString(R.string.favorites_empty)
+        else status.text = "${status.text}  ·  ${Favorites.homeEntries().size}/${Favorites.HOME_MAX} sur l'accueil — maintenir OK pour choisir"
+    }
+
+    private fun load() {
+        if (favoritesMode) {
+            loadFavorites()
+            rvItems.post { rvItems.getChildAt(0)?.requestFocus() }
+            return
+        }
+        loading = true
+        progress.visibility = View.VISIBLE
+        status.text = getString(R.string.loading)
+        lifecycleScope.launch {
+            try {
+                val entries = mutableListOf<Entry>()
+                val serverCats = mutableListOf<Cat>()
+                for (k in kinds) {
+                    val (c, list) = Repo.load(k)
+                    entries += list
+                    if (!searchMode) {
+                        serverCats += c.map { cat -> Cat(cat.name) { e: Entry -> e.categoryId == cat.id } }
+                        val known = c.map { it.id }.toHashSet()
+                        list.map { it.categoryId }.distinct().filter { it !in known }.forEach { id ->
+                            serverCats += Cat(if (id.isBlank()) "Autres" else id) { e: Entry -> e.categoryId == id }
+                        }
+                    }
+                }
+                all = entries
+                val head = mutableListOf(
+                    Cat("Tout (${all.size})") { true },
+                    Cat("★  Favoris") { e: Entry -> Favorites.isFav(e) },
+                )
+                if (searchMode) head += kinds.map { k -> Cat(k.label) { e: Entry -> e.kind == k } }
+                replayIndex = -1
+                if (mode == Mode.LIVE) {
+                    val withReplay = all.count { it.catchupDays > 0 }
+                    if (withReplay > 0) {
+                        replayIndex = head.size
+                        head += Cat("Replay ($withReplay)") { e: Entry -> e.catchupDays > 0 }
+                    }
+                }
+                cats = head + serverCats
+                catAdapter.submit(cats.map { RowAdapter.Row(it.label, null) })
+                selected = 0
+                catAdapter.selected = 0
+                loading = false
+                progress.visibility = View.GONE
+                applyFilter()
+                rvItems.post { rvItems.getChildAt(0)?.requestFocus() }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status.text = "Erreur : ${e.message ?: e.javaClass.simpleName}"
+            } finally {
+                loading = false
+                progress.visibility = View.GONE
+            }
+        }
+    }
+
+    private fun selectCategory(pos: Int) {
+        if (pos !in cats.indices) return
+        selected = pos
+        catAdapter.selected = pos
+        applyFilter()
+        rvItems.scrollToPosition(0)
+    }
+
+    private fun applyFilter() {
+        val q = search.text.toString().trim()
+        val cat = cats.getOrNull(selected)
+        shown = all.filter { e ->
+            (cat == null || cat.test(e)) && (q.isEmpty() || e.name.contains(q, ignoreCase = true))
+        }
+        when (mode) {
+            Mode.LIST -> rowAdapter.submit(shown.map { row(it) })
+            Mode.LIVE -> liveAdapter.submit(shown)
+            Mode.GRID -> posterAdapter.submit(shown)
+        }
+        if (!loading) {
+            status.text = when {
+                shown.isNotEmpty() && selected == replayIndex -> "${shown.size} chaîne(s) avec replay — OK pour voir les émissions passées"
+                shown.isNotEmpty() -> "${shown.size} élément(s)"
+                selected == FAV_INDEX || favoritesMode -> "Aucun favori ici pour l'instant."
+                selected == replayIndex -> "Aucune chaîne avec replay."
+                else -> getString(R.string.empty)
+            }
+        }
+        if (mode == Mode.LIVE && focusedLive == null) shown.firstOrNull()?.let { showLivePanel(0) }
+    }
+
+    private fun row(e: Entry) = RowAdapter.Row(
+        e.name, e.logo, Favorites.isFav(e),
+        tag = if (favoritesMode && Favorites.isOnHome(e)) "ACCUEIL" else null,
+    )
+
+    /** Écran Favoris : maintenir OK propose d'afficher sur l'accueil ou de retirer. */
+    private fun favoriteMenu(e: Entry) {
+        val onHome = Favorites.isOnHome(e)
+        val items = arrayOf(
+            if (onHome) "Retirer de l'accueil (reste en favori)" else "Afficher sur l'accueil",
+            "Retirer des favoris",
+        )
+        AlertDialog.Builder(this)
+            .setTitle(e.name)
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> if (onHome) {
+                        Favorites.setOnHome(this, e, false)
+                        toast("Retiré de l'accueil")
+                    } else if (Favorites.setOnHome(this, e, true)) {
+                        toast("Affiché sur l'accueil")
+                    } else {
+                        AlertDialog.Builder(this)
+                            .setMessage("L'accueil affiche ${Favorites.HOME_MAX} favoris maximum. Retirez-en un de l'accueil d'abord.")
+                            .setPositiveButton(R.string.ok, null)
+                            .show()
+                    }
+                    1 -> {
+                        Favorites.toggle(this, e)
+                        toast(getString(R.string.fav_removed))
+                    }
+                }
+                loadFavorites()
+            }
+            .show()
+    }
+
+    private fun toggleFavorite(pos: Int) {
+        val e = shown.getOrNull(pos) ?: return
+        if (favoritesMode) {
+            favoriteMenu(e)
+            return
+        }
+        val now = Favorites.toggle(this, e)
+        toast(getString(if (now) R.string.fav_added else R.string.fav_removed))
+        if (favoritesMode && !now) {
+            loadFavorites()
+            return
+        }
+        if (selected == FAV_INDEX && !now) {
+            applyFilter()
+            return
+        }
+        when (mode) {
+            Mode.LIST -> rowAdapter.update(pos, row(e))
+            Mode.LIVE -> liveAdapter.notifyItemChanged(pos)
+            Mode.GRID -> posterAdapter.notifyItemChanged(pos)
+        }
+    }
+
+    // ------------------------------------------------------------------ Direct : guide TV
+
+    private fun requestEpg(e: Entry) {
+        if (!epgPending.add(e.id)) return
+        lifecycleScope.launch {
+            Epg.load(e.id)
+            epgPending.remove(e.id)
+            val i = liveAdapter.indexOfId(e.id)
+            if (i >= 0) liveAdapter.notifyItemChanged(i)
+            if (focusedLive?.id == e.id) updatePanelEpg(e)
+        }
+    }
+
+    private fun showLivePanel(pos: Int) {
+        val e = shown.getOrNull(pos) ?: return
+        focusedLive = e
+        if (!resources.getBoolean(R.bool.wide)) return
+        findViewById<ImageView>(R.id.panelLogo).load(e.logo) {
+            placeholder(R.drawable.ic_live)
+            error(R.drawable.ic_live)
+            crossfade(true)
+        }
+        findViewById<TextView>(R.id.panelNum).text =
+            if (e.catchupDays > 0) "CHAÎNE ${pos + 1}  ·  REPLAY ${e.catchupDays} J" else "CHAÎNE ${pos + 1}"
+        findViewById<TextView>(R.id.panelName).text = e.name
+        updatePanelEpg(e)
+        if (Epg.cached(e.id) == null && Epg.available) requestEpg(e)
+    }
+
+    private fun updatePanelEpg(e: Entry) {
+        if (!resources.getBoolean(R.bool.wide)) return
+        val list = Epg.cached(e.id)
+        val cur = Epg.current(list)
+        val next = Epg.next(list)
+        val nowTitle = findViewById<TextView>(R.id.panelNowTitle)
+        val nowTime = findViewById<TextView>(R.id.panelNowTime)
+        val bar = findViewById<ProgressBar>(R.id.panelProgress)
+        val nextView = findViewById<TextView>(R.id.panelNext)
+        if (cur != null) {
+            nowTitle.text = cur.title
+            nowTime.text = Epg.range(cur)
+            bar.visibility = View.VISIBLE
+            bar.progress = Epg.progress(cur)
+        } else {
+            nowTitle.text = if (list == null && Epg.available) getString(R.string.loading) else getString(R.string.no_epg)
+            nowTime.text = ""
+            bar.visibility = View.GONE
+        }
+        nextView.text = next?.let { "${getString(R.string.up_next)} :  ${Epg.time(it.start)}  ${it.title}" }.orEmpty()
+    }
+}

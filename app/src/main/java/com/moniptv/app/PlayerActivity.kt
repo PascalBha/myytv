@@ -1,0 +1,525 @@
+package com.moniptv.app
+
+import android.os.Bundle
+import android.view.KeyEvent
+import android.view.View
+import android.widget.ProgressBar
+import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import androidx.annotation.OptIn
+import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.media3.common.C
+import androidx.media3.common.Format
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
+import androidx.appcompat.app.AlertDialog
+import androidx.media3.common.MediaItem
+import androidx.media3.common.VideoSize
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.ui.CaptionStyleCompat
+import androidx.media3.ui.SubtitleView
+import android.graphics.Color
+import java.util.Locale
+import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.ui.PlayerView
+
+/**
+ * Lecteur plein écran.
+ * En direct : flèches haut/bas (ou CH+/CH-) de la télécommande pour changer de chaîne.
+ */
+@OptIn(UnstableApi::class)
+class PlayerActivity : AppCompatActivity() {
+
+    companion object {
+        const val EXTRA_INDEX = "index"
+    }
+
+    private var player: ExoPlayer? = null
+    private lateinit var playerView: PlayerView
+    private lateinit var overlay: View
+    private lateinit var overlayText: TextView
+    private lateinit var overlayNum: TextView
+    private lateinit var overlayStar: View
+    private lateinit var overlayProg: TextView
+    private lateinit var overlayBar: ProgressBar
+    private lateinit var errorText: TextView
+    private lateinit var stats: TextView
+    private var bitrate = 0L
+
+    private var index = 0
+    /** Formats essayés l'un après l'autre si le flux ne démarre pas (URL, type forcé). */
+    private var attempts: List<Pair<String, String?>> = emptyList()
+    private var attempt = 0
+    /** Reconnexions automatiques après une coupure (remis à zéro dès que l'image revient). */
+    private var retries = 0
+    private val maxRetries = 8
+    /** Position à reprendre après une coupure (films, séries). */
+    private var resumeAt = 0L
+    private val reconnect = Runnable { start() }
+    /** Si l'image reste figée en chargement trop longtemps, on relance le flux. */
+    private val stallWatchdog = Runnable { recover("chargement bloqué") }
+
+    private val hideOverlay = Runnable { overlay.visibility = View.GONE }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Favorites.init(this)
+        AppSettings.init(this)
+        if (Repo.playlist.isEmpty()) {
+            finish()
+            return
+        }
+        setContentView(R.layout.activity_player)
+        playerView = findViewById(R.id.playerView)
+        overlay = findViewById(R.id.overlay)
+        overlayText = findViewById(R.id.overlayText)
+        overlayNum = findViewById(R.id.overlayNum)
+        overlayStar = findViewById(R.id.overlayStar)
+        overlayProg = findViewById(R.id.overlayProg)
+        overlayBar = findViewById(R.id.overlayBar)
+        errorText = findViewById(R.id.errorText)
+        stats = findViewById(R.id.stats)
+        hideSystemBars()
+
+        val http = DefaultHttpDataSource.Factory()
+            .setUserAgent(Net.USER_AGENT)
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(20_000)
+            .setReadTimeoutMs(30_000)
+        val dataSource = DefaultDataSource.Factory(this, http)
+
+        // Mémoire tampon plus grande : absorbe les petites coupures du serveur ou du Wi-Fi
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                15_000,  // garder au moins 15 s d'avance
+                40_000,  // jusqu'à 40 s d'avance
+                2_500,   // démarrer dès 2,5 s chargées
+                5_000,   // après une coupure, repartir avec 5 s d'avance
+            )
+            .setTargetBufferBytes(64 * 1024 * 1024)  // plafond 64 Mo (raisonnable sur Fire Stick)
+            .setPrioritizeTimeOverSizeThresholds(false)
+            .build()
+        // Décodage matériel, avec repli automatique sur un autre décodeur s'il échoue
+        val renderers = DefaultRenderersFactory(this).setEnableDecoderFallback(true)
+
+        player = ExoPlayer.Builder(this, renderers)
+            .setLoadControl(loadControl)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
+            .build()
+            .also { p ->
+                playerView.player = p
+                p.addListener(object : Player.Listener {
+                    override fun onPlayerError(error: PlaybackException) = onError(error)
+                    override fun onPlaybackStateChanged(state: Int) {
+                        when (state) {
+                            Player.STATE_READY -> {
+                                errorText.visibility = View.GONE
+                                retries = 0
+                                playerView.removeCallbacks(stallWatchdog)
+                            }
+                            Player.STATE_BUFFERING -> {
+                                playerView.removeCallbacks(stallWatchdog)
+                                playerView.postDelayed(stallWatchdog, 15_000)
+                            }
+                            Player.STATE_ENDED -> {
+                                // Un direct ne « finit » jamais : le serveur a coupé, on reconnecte
+                                if (Repo.playlist.getOrNull(index)?.kind == Kind.LIVE) recover("flux interrompu")
+                            }
+                            else -> Unit
+                        }
+                    }
+                })
+            }
+        playerView.keepScreenOn = true
+        applySettings()
+        // La roue crantée de la barre de lecture ouvre notre menu (langue audio, sous-titres, qualité)
+        playerView.findViewById<View>(androidx.media3.ui.R.id.exo_settings)?.setOnClickListener { openPlayerMenu() }
+
+        // Retour : 1er appui = masque la barre de lecture, appui suivant = quitte le lecteur
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (playerView.isControllerFullyVisible) playerView.hideController() else finish()
+            }
+        })
+
+        index = intent.getIntExtra(EXTRA_INDEX, 0).coerceIn(0, Repo.playlist.size - 1)
+        play(index)
+    }
+
+    /** Langues audio / sous-titres, taille des sous-titres, qualité maximale, affichage du débit. */
+    private fun applySettings() {
+        val p = player ?: return
+        val b = p.trackSelectionParameters.buildUpon()
+        if (AppSettings.audioLang.isNotEmpty()) b.setPreferredAudioLanguage(AppSettings.audioLang)
+        when (val subs = AppSettings.subsLang) {
+            "off" -> b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+            else -> {
+                b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, false)
+                b.setSelectUndeterminedTextLanguage(true)
+                if (subs.isNotEmpty()) b.setPreferredTextLanguage(subs)
+                else b.setPreferredTextLanguage(Locale.getDefault().language)
+            }
+        }
+        when (AppSettings.maxQuality) {
+            1080 -> b.setMaxVideoSize(1920, 1080)
+            720 -> b.setMaxVideoSize(1280, 720)
+            480 -> b.setMaxVideoSize(854, 480)
+            else -> b.clearVideoSizeConstraints()
+        }
+        p.trackSelectionParameters = b.build()
+
+        // Sous-titres lisibles : blanc avec ombre, taille réglable
+        playerView.subtitleView?.apply {
+            setStyle(CaptionStyleCompat(Color.WHITE, Color.TRANSPARENT, Color.TRANSPARENT,
+                CaptionStyleCompat.EDGE_TYPE_DROP_SHADOW, Color.BLACK, null))
+            setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * AppSettings.subsScale[AppSettings.subsSize.coerceIn(0, 3)])
+        }
+
+        if (AppSettings.showStats) {
+            stats.visibility = View.VISIBLE
+            p.addAnalyticsListener(object : AnalyticsListener {
+                override fun onBandwidthEstimate(
+                    eventTime: AnalyticsListener.EventTime, totalLoadTimeMs: Int, totalBytesLoaded: Long, bitrateEstimate: Long,
+                ) {
+                    bitrate = bitrateEstimate
+                    updateStats()
+                }
+                override fun onVideoSizeChanged(eventTime: AnalyticsListener.EventTime, videoSize: VideoSize) = updateStats()
+            })
+            updateStats()
+        }
+    }
+
+    // ------------------------------------------------------------------ roue crantée
+
+    /** Menu de lecture : bouton Menu de la télécommande, ou roue crantée de la barre de lecture. */
+    private fun openPlayerMenu() {
+        val e = Repo.playlist.getOrNull(index)
+        val canFav = e != null && !e.id.startsWith("replay-")
+        val favLabel = if (e != null && Favorites.isFav(e)) "Retirer des favoris" else "Ajouter aux favoris"
+        val items = mutableListOf("Langue audio", "Sous-titres", "Taille des sous-titres", "Qualité vidéo")
+        if (canFav) items += favLabel
+        AlertDialog.Builder(this)
+            .setTitle("Options de lecture")
+            .setItems(items.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> chooseTrack(C.TRACK_TYPE_AUDIO)
+                    1 -> chooseTrack(C.TRACK_TYPE_TEXT)
+                    2 -> chooseSubsSize()
+                    3 -> chooseTrack(C.TRACK_TYPE_VIDEO)
+                    4 -> if (e != null) {
+                        val now = Favorites.toggle(this, e)
+                        toast(getString(if (now) R.string.fav_added else R.string.fav_removed))
+                        showOverlay()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private class TrackOption(val label: String, val group: Tracks.Group?, val index: Int, val language: String?)
+
+    /** Liste les pistes réellement présentes dans la vidéo et applique celle choisie. */
+    private fun chooseTrack(type: Int) {
+        val p = player ?: return
+        val options = mutableListOf<TrackOption>()
+        if (type == C.TRACK_TYPE_TEXT) options += TrackOption("Désactivés", null, -1, null)
+        if (type == C.TRACK_TYPE_VIDEO) options += TrackOption("Automatique", null, -1, null)
+        var checked = 0
+        for (g in p.currentTracks.groups) {
+            if (g.type != type) continue
+            for (i in 0 until g.length) {
+                if (!g.isTrackSupported(i)) continue
+                val f = g.getTrackFormat(i)
+                if (g.isTrackSelected(i)) checked = options.size
+                options += TrackOption(trackLabel(f, type, options.size), g, i, f.language)
+            }
+        }
+        val title = when (type) {
+            C.TRACK_TYPE_AUDIO -> "Langue audio"
+            C.TRACK_TYPE_TEXT -> "Sous-titres"
+            else -> "Qualité vidéo"
+        }
+        val realTracks = options.count { it.group != null }
+        if (realTracks == 0 || (realTracks == 1 && type != C.TRACK_TYPE_TEXT)) {
+            val msg = when (type) {
+                C.TRACK_TYPE_AUDIO -> if (realTracks == 1) "Cette vidéo n'a qu'une seule langue audio : ${options.first { it.group != null }.label}"
+                                      else "Aucune piste audio détectée"
+                C.TRACK_TYPE_TEXT -> "Cette vidéo ne contient pas de sous-titres"
+                else -> "Cette vidéo n'existe qu'en une seule qualité"
+            }
+            AlertDialog.Builder(this).setTitle(title).setMessage(msg).setPositiveButton(R.string.ok, null).show()
+            return
+        }
+        if (type == C.TRACK_TYPE_TEXT && p.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)) checked = 0
+        if (type == C.TRACK_TYPE_VIDEO && p.trackSelectionParameters.overrides.values.none { it.type == C.TRACK_TYPE_VIDEO }) checked = 0
+
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setSingleChoiceItems(options.map { it.label }.toTypedArray(), checked) { d, which ->
+                applyTrack(type, options[which])
+                d.dismiss()
+            }
+            .setNegativeButton(R.string.no, null)
+            .show()
+    }
+
+    private fun applyTrack(type: Int, o: TrackOption) {
+        val p = player ?: return
+        val b = p.trackSelectionParameters.buildUpon()
+        val g = o.group
+        if (g == null) {
+            if (type == C.TRACK_TYPE_TEXT) {
+                b.setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                AppSettings.subsLang = "off"
+            }
+            if (type == C.TRACK_TYPE_VIDEO) b.clearOverridesOfType(C.TRACK_TYPE_VIDEO)
+        } else {
+            b.setTrackTypeDisabled(type, false)
+            b.setOverrideForType(TrackSelectionOverride(g.mediaTrackGroup, o.index))
+            // On retient la langue choisie pour les prochaines vidéos
+            val lang = o.language
+            if (!lang.isNullOrBlank() && lang != "und") {
+                if (type == C.TRACK_TYPE_AUDIO) { b.setPreferredAudioLanguage(lang); AppSettings.audioLang = lang }
+                if (type == C.TRACK_TYPE_TEXT) { b.setPreferredTextLanguage(lang); AppSettings.subsLang = lang }
+            }
+        }
+        p.trackSelectionParameters = b.build()
+        toast(when (type) {
+            C.TRACK_TYPE_AUDIO -> "Audio : ${o.label}"
+            C.TRACK_TYPE_TEXT -> "Sous-titres : ${o.label}"
+            else -> "Qualité : ${o.label}"
+        })
+    }
+
+    private fun chooseSubsSize() {
+        AlertDialog.Builder(this)
+            .setTitle("Taille des sous-titres")
+            .setSingleChoiceItems(AppSettings.subsSizes.toTypedArray(), AppSettings.subsSize.coerceIn(0, 3)) { d, which ->
+                AppSettings.subsSize = which
+                playerView.subtitleView?.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * AppSettings.subsScale[which])
+                d.dismiss()
+            }
+            .setNegativeButton(R.string.no, null)
+            .show()
+    }
+
+    /** « Français · 5.1 », « Anglais (forcés) », « 1080p · 6,2 Mb/s »… */
+    private fun trackLabel(f: Format, type: Int, n: Int): String {
+        if (type == C.TRACK_TYPE_VIDEO) {
+            val h = if (f.height > 0) "${f.height}p" else "Piste ${n}"
+            return if (f.bitrate > 0) "$h · ${String.format(Locale.FRANCE, "%.1f", f.bitrate / 1e6)} Mb/s" else h
+        }
+        val lang = f.language?.takeIf { it.isNotBlank() && it != "und" }
+            ?.let { Locale(it).getDisplayLanguage(Locale.FRANCE).replaceFirstChar { c -> c.titlecase(Locale.FRANCE) } }
+        val parts = mutableListOf(f.label?.takeIf { it.isNotBlank() } ?: lang ?: "Piste $n")
+        if (f.label != null && lang != null && !f.label!!.contains(lang, true)) parts += lang
+        if (type == C.TRACK_TYPE_AUDIO) {
+            when (f.channelCount) {
+                1 -> parts += "mono"
+                2 -> parts += "stéréo"
+                6 -> parts += "5.1"
+                8 -> parts += "7.1"
+            }
+        }
+        if (type == C.TRACK_TYPE_TEXT && (f.selectionFlags and C.SELECTION_FLAG_FORCED) != 0) parts += "forcés"
+        return parts.joinToString(" · ")
+    }
+
+    private fun updateStats() {
+        val p = player ?: return
+        val h = p.videoSize.height
+        val res = if (h > 0) "${h}p" else "…"
+        val mbps = if (bitrate > 0) String.format(Locale.FRANCE, "%.1f Mb/s", bitrate / 1e6) else "mesure…"
+        stats.text = "Débit $mbps  ·  $res"
+    }
+
+    private fun play(i: Int) {
+        val list = Repo.playlist
+        if (list.isEmpty()) return
+        index = ((i % list.size) + list.size) % list.size
+        val e = list[index]
+        val url = e.url ?: return
+
+        attempts = buildList {
+            add(url to null)
+            when {
+                url.endsWith(".ts") -> add(url.removeSuffix(".ts") + ".m3u8" to MimeTypes.APPLICATION_M3U8)
+                url.endsWith(".m3u8") -> add(url.removeSuffix(".m3u8") + ".ts" to null)
+                else -> add(url to MimeTypes.APPLICATION_M3U8) // lien sans extension : peut-être du HLS
+            }
+            e.altUrls.forEach { add(it to null) }  // replay : autre forme d'adresse
+        }
+        attempt = 0
+        retries = 0
+        resumeAt = 0L
+        playerView.removeCallbacks(reconnect)
+        playerView.removeCallbacks(stallWatchdog)
+        errorText.visibility = View.GONE
+        showOverlay()
+        start()
+    }
+
+    private fun start() {
+        val (u, mime) = attempts[attempt]
+        val builder = MediaItem.Builder().setUri(u)
+            // En direct (HLS) : rester ~10 s derrière le direct pour avoir de la marge
+            .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(10_000).build())
+        if (mime != null) builder.setMimeType(mime)
+        player?.run {
+            if (resumeAt > 0) setMediaItem(builder.build(), resumeAt) else setMediaItem(builder.build())
+            prepare()
+            playWhenReady = true
+        }
+    }
+
+    private fun onError(error: PlaybackException) {
+        val p = player ?: return
+        // Le direct a pris du retard : on revient au « présent »
+        if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
+            p.seekToDefaultPosition()
+            p.prepare()
+            return
+        }
+        val neverWorked = retries == 0 && p.currentPosition <= 0
+        if (neverWorked && attempt + 1 < attempts.size) {
+            // le flux n'a jamais démarré : on essaie l'autre format
+            attempt++
+            start()
+            return
+        }
+        recover(error.errorCodeName)
+    }
+
+    /** Coupure : on reconnecte tout seul, de plus en plus patiemment (1, 2, 4… jusqu'à 10 s). */
+    private fun recover(reason: String) {
+        val p = player ?: return
+        playerView.removeCallbacks(stallWatchdog)
+        playerView.removeCallbacks(reconnect)
+        if (retries >= maxRetries) {
+            errorText.text = "Lecture impossible\n($reason)\nOK pour réessayer"
+            errorText.visibility = View.VISIBLE
+            return
+        }
+        retries++
+        val live = Repo.playlist.getOrNull(index)?.kind == Kind.LIVE
+        if (!live && p.currentPosition > 0) resumeAt = p.currentPosition
+        errorText.text = "Reconnexion… ($retries/$maxRetries)"
+        errorText.visibility = View.VISIBLE
+        val delay = (1000L shl (retries - 1).coerceAtMost(4)).coerceAtMost(10_000L)
+        playerView.postDelayed(reconnect, delay)
+    }
+
+    private fun showOverlay() {
+        val e = Repo.playlist.getOrNull(index) ?: return
+        overlayNum.text = when {
+            e.id.startsWith("replay-") -> "REPLAY  ·  ${e.categoryId}"
+            e.kind == Kind.LIVE -> "CHAÎNE ${index + 1}  ·  Menu : options"
+            else -> "${e.kind.label.uppercase()}  ·  Menu : options"
+        }
+        overlayText.text = e.name
+        overlayStar.visibility = if (Favorites.isFav(e)) View.VISIBLE else View.GONE
+        showProgram(e)
+        if (e.kind == Kind.LIVE && Epg.cached(e.id) == null && Epg.available) {
+            lifecycleScope.launch {
+                Epg.load(e.id)
+                if (Repo.playlist.getOrNull(index)?.id == e.id) showProgram(e)
+            }
+        }
+        overlay.visibility = View.VISIBLE
+        overlay.removeCallbacks(hideOverlay)
+        overlay.postDelayed(hideOverlay, 3500)
+    }
+
+    /** « En ce moment » sous le nom de la chaîne. */
+    private fun showProgram(e: Entry) {
+        val cur = if (e.kind == Kind.LIVE) Epg.current(Epg.cached(e.id)) else null
+        if (cur == null) {
+            overlayProg.visibility = View.GONE
+            overlayBar.visibility = View.GONE
+            return
+        }
+        overlayProg.text = "${Epg.range(cur)}  ·  ${cur.title}"
+        overlayProg.visibility = View.VISIBLE
+        overlayBar.progress = Epg.progress(cur)
+        overlayBar.visibility = View.VISIBLE
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val live = Repo.playlist.getOrNull(index)?.kind == Kind.LIVE
+        // Après un échec définitif, OK relance la lecture
+        if (event.action == KeyEvent.ACTION_DOWN && errorText.visibility == View.VISIBLE && retries >= maxRetries &&
+            (event.keyCode == KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == KeyEvent.KEYCODE_ENTER)
+        ) {
+            retries = 0
+            attempt = 0
+            errorText.visibility = View.GONE
+            start()
+            return true
+        }
+        // Bouton Menu (3 traits) de la télécommande : ouvre directement le menu de lecture
+        if (event.keyCode == KeyEvent.KEYCODE_MENU) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) openPlayerMenu()
+            return true
+        }
+        if (live && event.action == KeyEvent.ACTION_DOWN && !playerView.isControllerFullyVisible) {
+            when (event.keyCode) {
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> { play(index - 1); return true }
+                KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_CHANNEL_DOWN -> { play(index + 1); return true }
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun hideSystemBars() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            hide(WindowInsetsCompat.Type.systemBars())
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (player != null) hideSystemBars()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        player?.playWhenReady = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (::playerView.isInitialized) {
+            playerView.removeCallbacks(reconnect)
+            playerView.removeCallbacks(stallWatchdog)
+        }
+        player?.playWhenReady = false
+    }
+
+    override fun onDestroy() {
+        if (::overlay.isInitialized) overlay.removeCallbacks(hideOverlay)
+        if (::playerView.isInitialized) {
+            playerView.removeCallbacks(reconnect)
+            playerView.removeCallbacks(stallWatchdog)
+        }
+        player?.release()
+        player = null
+        super.onDestroy()
+    }
+}

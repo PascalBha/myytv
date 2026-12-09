@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_pad">36dp</dimen>
+    <dimen name="tile_gap">10dp</dimen>
+    <dimen name="tile_title">28sp</dimen>
+    <dimen name="poster_w">58dp</dimen>
+    <dimen name="poster_h">86dp</dimen>
+    <dimen name="fan_w">158dp</dimen>
+    <dimen name="fan_h">116dp</dimen>
+    <dimen name="detail_poster_w">230dp</dimen>
+    <dimen name="detail_poster_h">345dp</dimen>
+    <dimen name="episode_w">230dp</dimen>
+    <dimen name="episode_h">129dp</dimen>
+</resources>

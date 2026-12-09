@@ -1,0 +1,175 @@
+# My TV — lecteur IPTV pour Android, Android TV et Fire TV
+
+Un lecteur IPTV simple, dans l'esprit d'Airo TV : vous entrez **vos** identifiants
+(Xtream Codes ou lien M3U) et l'application affiche les chaînes, films et séries
+de votre abonnement. L'application ne fournit aucun contenu elle-même.
+
+## Fonctions (version 2.0)
+
+- Nouvelle charte bordeaux / bleu orage, logo et bannière TV
+- Accueil : recherche globale et compte en haut, grandes tuiles Direct / Films / Séries,
+  rangée **Favoris** en bas
+- **Favoris** : dans une liste, maintenir OK (ou appui long) sur une chaîne, un film, une
+  série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
+  Sur l'accueil, maintenir OK sur un favori pour le retirer.
+
+## Nouveautés 3.3 / 3.4
+
+- Accueil : jusqu'à 5 favoris **choisis par vous**, dans l'ordre voulu (maintenir OK pour déplacer
+  ou retirer) ; carte « Gérer les favoris » vers l'écran Favoris complet, où maintenir OK permet
+  d'afficher un favori sur l'accueil ou de l'en retirer
+- Astuce d'épinglage mise à jour pour la nouvelle interface Fire TV 2026 (maintenir OK › Déplacer)
+
+## Nouveautés 3.2
+
+- Bouton **Menu** (3 traits) de la télécommande pendant la lecture : ouvre directement les options
+  (langue audio, sous-titres, taille, qualité, ajouter / retirer des favoris). La roue crantée à
+  l'écran, dans la barre de lecture, ouvre le même menu.
+
+## Nouveautés 3.1
+
+- **Roue crantée pendant la lecture** (barre du bas, bouton OK puis flèches) : langue audio,
+  sous-titres, taille des sous-titres, qualité — la liste montre les pistes réellement présentes
+- **Replay** (comptes Xtream, si le fournisseur enregistre la chaîne) : dans Direct, catégorie
+  « Replay » ; choisir une chaîne affiche les jours disponibles et les émissions passées
+  (heure, titre, résumé) ; OK pour revoir
+- Toutes les lignes des Réglages sont actives (flèche ›)
+
+## Nouveautés 3.0 — Réglages
+
+Accessibles par la roue crantée en haut de l'accueil (ou en cliquant sur votre pseudo) :
+
+- **Pseudo affiché** en haut de l'accueil, modifiable
+- **Langue audio préférée** (films / chaînes en plusieurs langues)
+- **Sous-titres** : désactivés, automatiques ou langue au choix ; **taille** réglable
+- **Qualité vidéo maximale** (auto, 1080p, 720p, 480p)
+- **Afficher le débit** et la résolution pendant la lecture
+- **Décalage du guide TV** si les programmes sont en avance / en retard
+- **Type de connexion** (Wi-Fi, câble, VPN) et **test de débit**
+- Horloge en haut de l'accueil
+- Pendant la lecture, la barre (OK) propose aussi un bouton sous-titres et le choix de la piste audio
+
+## Nouveautés 2.7 — lecture plus stable
+
+- Mémoire tampon agrandie (15 à 40 s d'avance, 64 Mo max) pour absorber les micro-coupures
+- Direct HLS lu ~10 s derrière le direct pour garder de la marge
+- Reconnexion automatique après une coupure (8 essais, de 1 à 10 s d'attente), reprise à la
+  même position pour les films et séries
+- Relance automatique si l'image reste bloquée en chargement plus de 15 s
+- Repli automatique sur un autre décodeur vidéo si le décodeur matériel échoue
+- Le fond animé se met en pause pendant la lecture
+
+## Nouveautés 2.5
+
+- Thème neutre graphite / blanc
+- Fond animé en photos (nature, espace, animaux, villes) et tuiles de l'accueil en photo.
+  Les photos sont chargées par l'appli (connexion internet nécessaire), puis gardées en cache.
+
+### Crédits photo (licence Unsplash, utilisation gratuite)
+
+- Voie lactée sur un lac : Gantavya Bhatt
+- Lac de montagne au lever du soleil : Anne Nicole
+- Annapurna dans les nuages : mo jiaming
+- Sommets dans la brume, Madère : Julien Riedel
+- Tigre : Frida Lannerström
+- Panda géant : Travis Chen
+- La Terre vue de l'espace : NASA
+- Vancouver : Luke Lawreszuk
+- Désert d'Atacama : Marek Piwnicki
+
+## Nouveautés 2.2
+
+- Films et Séries : grille de jaquettes ; un clic ouvre la fiche (grande affiche, résumé,
+  année, durée, genre, note, réalisateur, acteurs) avec **Lire** et **Favori**
+- Séries : saisons en onglets, épisodes en vignettes
+- Direct : guide TV avec numéros, logos, programme en cours et barre d'avancement,
+  panneau d'infos (en cours / à suivre) sur grand écran, programme affiché pendant le zapping
+
+## Fonctions de base
+
+- Connexion **Xtream Codes** (serveur + utilisateur + mot de passe), avec vérification
+  du compte et affichage de la date d'expiration
+- Connexion par **lien M3U / M3U8**
+- Onglets **Direct / Films / Séries**, catégories, recherche, logos des chaînes
+- Séries Xtream : liste des épisodes par saison
+- Lecteur plein écran (Media3/ExoPlayer) : HLS (.m3u8), flux .ts, mp4, mkv…
+  Si un flux ne démarre pas, l'appli réessaie automatiquement dans un autre format.
+- **Télécommande** : tout se navigue aux flèches ; en direct, **haut/bas** ou **CH+/CH-**
+  pour zapper
+- Le compte est mémorisé : l'appli s'ouvre directement sur le catalogue
+- Appui long sur un onglet (Direct/Films/Séries) = recharger la liste depuis le serveur
+
+---
+
+## Obtenir l'APK
+
+### Option A — Sans rien installer, avec GitHub (recommandé)
+
+1. Créez un compte gratuit sur github.com puis un **nouveau dépôt** (privé si vous voulez).
+2. Sur la page du dépôt : **Add file → Upload files**, glissez **tout le contenu** du dossier
+   `MonIPTV` (y compris le dossier caché `.github` — sur Mac, `Cmd+Maj+.` pour l'afficher),
+   puis **Commit changes**.
+3. Onglet **Actions** : la compilation « Compiler l'APK » démarre seule (3 à 6 minutes).
+4. Quand elle est verte, ouvrez-la et téléchargez **MonIPTV-apk** en bas de la page
+   (un zip qui contient `MonIPTV.apk`).
+
+### Option B — Avec Android Studio
+
+1. Installez Android Studio (gratuit) puis **File → Open** sur le dossier `MonIPTV`.
+2. Attendez la synchronisation Gradle (la première fois, il télécharge ce qu'il faut).
+3. **Build → Build App Bundle(s) / APK(s) → Build APK(s)**.
+   L'APK est dans `app/build/outputs/apk/debug/app-debug.apk`.
+   Vous pouvez aussi brancher un téléphone et cliquer sur ▶ pour l'installer directement.
+
+---
+
+## Installer l'APK
+
+**Téléphone / tablette Android** : copiez l'APK sur l'appareil, ouvrez-le,
+autorisez « Installer des applications inconnues » pour le gestionnaire de fichiers.
+
+**Fire TV / Fire TV Stick** :
+1. Paramètres → Ma Fire TV → Options pour les développeurs → activez
+   « Applications de sources inconnues » (ou autorisez l'appli *Downloader*).
+2. Installez l'appli **Downloader** depuis l'Amazon Appstore.
+3. Mettez l'APK en ligne quelque part (Google Drive en lien direct, votre propre site…)
+   et entrez l'adresse dans Downloader. Ou bien, depuis un ordinateur :
+   `adb connect <IP-de-la-Fire-TV>` puis `adb install MonIPTV.apk`.
+
+**Android TV / Google TV** : même principe, avec une appli comme *Downloader* ou
+*Send Files to TV*, ou `adb install` depuis un ordinateur.
+
+L'appli apparaît sous le nom **My TV** (avec sa bannière dans le lanceur TV).
+
+---
+
+## Utilisation
+
+- **Xtream Codes** : adresse du serveur **avec le port** si votre fournisseur en donne un
+  (ex. `http://exemple.com:8080`), nom d'utilisateur, mot de passe.
+- **M3U** : collez le lien complet. Astuce : un lien M3U de type
+  `http://serveur:port/get.php?username=XXX&password=YYY&type=m3u_plus` correspond en fait
+  à un compte Xtream ; préférez alors l'option Xtream (plus rapide, séries par épisodes).
+- **Déconnexion** (en haut à droite) efface le compte de l'appareil.
+
+## Bon à savoir
+
+- Utilisez uniquement un abonnement auquel vous avez légalement droit : l'application
+  n'est qu'un lecteur.
+- Les identifiants sont stockés dans l'espace privé de l'application sur l'appareil.
+- Les très grosses playlists M3U (plusieurs centaines de milliers de lignes) peuvent être
+  lentes à charger sur un vieux Fire TV Stick.
+- Le guide des programmes (EPG) n'est pas encore inclus.
+
+## Organisation du code
+
+| Fichier | Rôle |
+|---|---|
+| `LoginActivity.kt` | Écran de connexion Xtream / M3U |
+| `MainActivity.kt` | Catalogue : onglets, catégories, recherche |
+| `EpisodesActivity.kt` | Épisodes d'une série |
+| `PlayerActivity.kt` | Lecteur plein écran, zapping |
+| `XtreamApi.kt` | Appels à l'API `player_api.php` |
+| `M3uParser.kt` | Lecture des playlists M3U |
+| `Repo.kt` | Cache des listes en mémoire |
+| `Models.kt` | Modèles de données et sauvegarde du compte |
