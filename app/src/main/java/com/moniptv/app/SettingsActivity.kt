@@ -257,31 +257,61 @@ class SettingsActivity : AppCompatActivity() {
             if (t == 0L) "" else "Dernière : " + SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(t))
         }
 
-    /** Redemande au serveur les chaînes, films et séries, et annonce les nouveautés. */
+    /**
+     * Redemande au serveur les chaînes, films et séries, et annonce les nouveautés.
+     * Affiche un pourcentage de 0 à 100 % : chaque liste compte pour un tiers, et le chiffre
+     * avance doucement pendant le téléchargement d'une liste sans jamais dépasser sa part.
+     */
     private fun refreshNow(refresh: () -> Unit) {
         if (refreshing) return
         refreshing = true
-        refreshState = "Mise à jour…"
-        refresh()
         Repo.invalidate()
         Epg.clear()
+        val kinds = listOf(Kind.LIVE, Kind.MOVIE, Kind.SERIES)
+        // poids de chaque liste (les films et séries sont bien plus longs à télécharger)
+        val weights = listOf(20, 45, 35)
+        var percent = 0.0
+        var done = 0          // part terminée (en %)
+        var current = 0       // part de la liste en cours (en %)
+        var step = "chaînes"
+        fun show() {
+            refreshState = "Mise à jour… ${percent.toInt()} %  ($step)"
+            refresh()
+        }
+        show()
         lifecycleScope.launch {
+            // avance progressive : se rapproche de la fin de la liste en cours sans l'atteindre
+            val ticker = launch {
+                while (true) {
+                    kotlinx.coroutines.delay(150)
+                    val cap = done + current * 0.95
+                    percent += (cap - percent) * 0.06
+                    show()
+                }
+            }
             try {
                 val parts = mutableListOf<String>()
-                for (k in listOf(Kind.LIVE, Kind.MOVIE, Kind.SERIES)) {
+                for ((i, k) in kinds.withIndex()) {
+                    step = when (k) { Kind.LIVE -> "chaînes"; Kind.MOVIE -> "films"; Kind.SERIES -> "séries" }
+                    current = weights[i]
                     val n = Repo.load(k).second.size
+                    done += weights[i]
+                    current = 0
+                    percent = done.toDouble()
+                    show()
                     val before = AppSettings.lastCount(k)
                     AppSettings.setLastCount(k, n)
                     val plus = if (before >= 0 && n > before) " (+${n - before})" else ""
-                    val noun = when (k) { Kind.LIVE -> "chaînes"; Kind.MOVIE -> "films"; Kind.SERIES -> "séries" }
-                    parts += "$n $noun$plus"
+                    parts += "$n $step$plus"
                 }
-                refreshState = "À jour : " + parts.joinToString(" · ")
+                ticker.cancel()
+                refreshState = "100 %  ·  À jour : " + parts.joinToString(" · ")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                refreshState = "Échec : ${e.message ?: e.javaClass.simpleName}"
+                refreshState = "Échec à ${percent.toInt()} % : ${e.message ?: e.javaClass.simpleName}"
             } finally {
+                ticker.cancel()
                 refreshing = false
                 refresh()
             }

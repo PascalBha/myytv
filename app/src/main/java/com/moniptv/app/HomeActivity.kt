@@ -58,7 +58,7 @@ class HomeActivity : AppCompatActivity() {
         // Marche / arrêt : ferme complètement l'appli (rien ne reste en veille).
         // Le compte, les favoris, l'historique et les réglages restent enregistrés sur l'appareil.
         findViewById<View>(R.id.btnPower).apply {
-            focusZoom(1.1f)
+            focusZoom(1.08f)
             setOnClickListener {
                 finishAffinity()
                 finishAndRemoveTask()
@@ -69,7 +69,7 @@ class HomeActivity : AppCompatActivity() {
             }
         }
         findViewById<View>(R.id.btnSettings).apply {
-            focusZoom(1.1f)
+            focusZoom(1.08f)
             setOnClickListener { startActivity(Intent(this@HomeActivity, SettingsActivity::class.java)) }
         }
 

@@ -13,6 +13,10 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 3.9
+- Réglages › Actualiser maintenant : pourcentage de 0 à 100 % pendant la mise à jour (chaînes, puis films, puis séries).
+- Accueil : les ronds marche/arrêt, Réglages et le bouton du compte ne sont plus coupés quand ils sont sélectionnés.
+
 ## Nouveautés 3.8
 - Accueil : plus de jaquettes de films / logos de chaînes sur les tuiles Direct, Films et Séries (seulement la photo et le titre).
 
