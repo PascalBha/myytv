@@ -13,6 +13,9 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 4.3
+- Direct en vignettes (télé) : 5 chaînes par ligne entre les catégories et l'aperçu vidéo. Chaque vignette garde toutes les infos : numéro, logo, nom, REPLAY, favori, heure et programme en cours, avancement. Sur téléphone, la liste reste en lignes.
+
 ## Nouveautés 4.2
 - Aperçu du Direct beaucoup plus rapide : démarre 0,25 s après l'arrêt du curseur (au lieu de 0,7 s), l'image s'affiche dès 0,5 s reçue, et le lecteur est réutilisé d'une chaîne à l'autre (pas de réinitialisation).
 

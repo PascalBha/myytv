@@ -123,7 +123,8 @@ class MainActivity : AppCompatActivity() {
         }
         val fav: (Int) -> Unit = { pos -> toggleFavorite(pos) }
         rowAdapter = RowAdapter(onLongClick = fav, onClick = open)
-        liveAdapter = LiveAdapter(onClick = open, onLongClick = fav, onFocus = { pos -> showLivePanel(pos) },
+        val liveGrid = resources.getBoolean(R.bool.wide)
+        liveAdapter = LiveAdapter(grid = liveGrid, onClick = open, onLongClick = fav, onFocus = { pos -> showLivePanel(pos) },
             requestEpg = { e -> requestEpg(e) })
         posterAdapter = PosterAdapter(onClick = open, onLongClick = fav)
 
@@ -133,9 +134,18 @@ class MainActivity : AppCompatActivity() {
                 rvItems.adapter = rowAdapter
             }
             Mode.LIVE -> {
-                rvItems.layoutManager = LinearLayoutManager(this)
+                // Télé : chaînes en vignettes, 5 par ligne ; téléphone : liste
+                rvItems.layoutManager = if (liveGrid) GridLayoutManager(this, 5) else LinearLayoutManager(this)
                 rvItems.adapter = liveAdapter
-                if (resources.getBoolean(R.bool.wide)) {
+                if (liveGrid) {
+                    // plus de place pour la grille : catégories et panneau un peu plus étroits
+                    fun weight(id: Int, w: Float) {
+                        val v = findViewById<View>(id)
+                        v.layoutParams = (v.layoutParams as android.widget.LinearLayout.LayoutParams).apply { weight = w }
+                    }
+                    weight(R.id.rvCategories, 0.85f)
+                    weight(R.id.rvItems, 2.55f)
+                    weight(R.id.livePanel, 1.2f)
                     findViewById<View>(R.id.livePanel).visibility = View.VISIBLE
                     val box = findViewById<View>(R.id.previewBox)
                     // cadre au format télé (16:9) sur toute la largeur du panneau

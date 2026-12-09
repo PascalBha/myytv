@@ -10,8 +10,12 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 import coil.load
 
-/** Liste des chaînes façon guide TV : numéro, logo, nom, programme en cours. */
+/**
+ * Chaînes du Direct : numéro, logo, nom, programme en cours.
+ * [grid] = vignettes (5 par ligne sur télé), sinon lignes façon guide TV.
+ */
 class LiveAdapter(
+    private val grid: Boolean = false,
     private val onClick: (Int) -> Unit,
     private val onLongClick: (Int) -> Unit,
     private val onFocus: (Int) -> Unit,
@@ -40,7 +44,7 @@ class LiveAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_live, parent, false))
+        VH(LayoutInflater.from(parent.context).inflate(if (grid) R.layout.item_live_card else R.layout.item_live, parent, false))
 
     override fun getItemCount() = items.size
 
@@ -63,6 +67,12 @@ class LiveAdapter(
             h.now.text = "${Epg.time(cur.start)}  ·  ${cur.title}"
             h.progress.visibility = View.VISIBLE
             h.progress.progress = Epg.progress(cur)
+        } else if (grid) {
+            // vignette : on garde la place pour que toutes les cartes aient la même hauteur
+            h.now.visibility = View.VISIBLE
+            h.now.text = " "
+            h.progress.visibility = View.INVISIBLE
+            if (programs == null && Epg.available) requestEpg(e)
         } else {
             h.now.visibility = View.GONE
             h.progress.visibility = View.GONE
