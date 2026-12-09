@@ -13,6 +13,9 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 5.3
+- Catégorie Replay de nouveau affichée seulement quand l'abonnement propose le replay (comme au départ). La détection élargie et la connexion Xtream des liens get.php de la 5.1 sont conservées.
+
 ## Nouveautés 5.2 — style moderne
 - Films / Séries : jaquettes modernes, sans cadre, coins arrondis, ombre douce ; la jaquette sélectionnée grossit, passe devant avec un contour blanc et son titre en gras. Sous l'affiche : titre, puis année · genre quand le serveur les fournit. Note dans une pastille transparente.
 - Direct : même style pour les vignettes paysage (plaque du logo arrondie avec ombre), toutes les infos conservées.
