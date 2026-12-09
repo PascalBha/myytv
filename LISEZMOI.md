@@ -13,6 +13,10 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 4.7
+- Films / Séries : jaquettes plus petites, 5 par ligne (au moins) sur télé.
+- Flèche retour (Films, Séries, Direct, fiche, Réglages, Replay, épisodes) : n'est plus coupée quand elle est sélectionnée.
+
 ## Nouveautés 4.6
 - Direct : vignettes en paysage (plus larges que hautes), 3 par ligne, textes un peu plus grands.
 

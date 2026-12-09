@@ -32,7 +32,7 @@ class SettingsActivity : AppCompatActivity() {
         installLivingBackground()
         list = findViewById(R.id.settingsList)
         findViewById<View>(R.id.btnBack).apply {
-            focusZoom(1.1f)
+            focusZoom(1.08f)
             setOnClickListener { finish() }
         }
         build()

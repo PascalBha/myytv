@@ -1,58 +1,16 @@
-<?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="@dimen/screen_pad">
+<?xml version="1.0" encoding="utf-8"?><LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="@dimen/screen_pad" android:clipChildren="false" android:clipToPadding="false">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:clipChildren="false" android:clipToPadding="false" android:paddingStart="4dp" android:paddingTop="3dp" android:paddingBottom="3dp">
 
-        <ImageView
-            android:id="@+id/btnBack"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            android:background="@drawable/btn_round"
-            android:clickable="true"
-            android:contentDescription="@string/back"
-            android:focusable="true"
-            android:padding="11dp"
-            android:src="@drawable/ic_back"
-            android:tint="@color/text" />
+        <ImageView android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/btn_round" android:clickable="true" android:contentDescription="@string/back" android:focusable="true" android:padding="11dp" android:src="@drawable/ic_back" android:tint="@color/text"/>
 
-        <View
-            android:layout_width="5dp"
-            android:layout_height="30dp"
-            android:layout_marginStart="16dp"
-            android:background="@drawable/accent_live" />
+        <View android:layout_width="5dp" android:layout_height="30dp" android:layout_marginStart="16dp" android:background="@drawable/accent_live"/>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            android:fontFamily="sans-serif-black"
-            android:text="@string/settings"
-            android:textColor="@color/text"
-            android:textSize="26sp" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="12dp" android:fontFamily="sans-serif-black" android:text="@string/settings" android:textColor="@color/text" android:textSize="26sp"/>
     </LinearLayout>
 
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:layout_weight="1">
+    <androidx.core.widget.NestedScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_marginTop="8dp" android:layout_weight="1">
 
-        <LinearLayout
-            android:id="@+id/settingsList"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/panel_bg"
-            android:orientation="vertical"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="12dp" />
+        <LinearLayout android:id="@+id/settingsList" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/panel_bg" android:orientation="vertical" android:paddingStart="10dp" android:paddingEnd="10dp" android:paddingBottom="12dp"/>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

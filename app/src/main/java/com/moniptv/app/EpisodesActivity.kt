@@ -41,7 +41,7 @@ class EpisodesActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.headerTitle).text = intent.getStringExtra(EXTRA_TITLE).orEmpty()
         findViewById<View>(R.id.accentBar).setBackgroundResource(Kind.SERIES.accentRes())
         findViewById<View>(R.id.btnBack).apply {
-            focusZoom(1.1f)
+            focusZoom(1.08f)
             setOnClickListener { finish() }
         }
         val progress = findViewById<ProgressBar>(R.id.progress)

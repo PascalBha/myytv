@@ -93,7 +93,7 @@ class MainActivity : AppCompatActivity() {
             if (searchMode) R.drawable.accent_series else kind.accentRes()
         )
         findViewById<View>(R.id.btnBack).apply {
-            focusZoom(1.1f)
+            focusZoom(1.08f)
             setOnClickListener { finish() }
         }
 
@@ -164,9 +164,9 @@ class MainActivity : AppCompatActivity() {
                 rvItems.layoutManager = grid
                 rvItems.adapter = posterAdapter
                 rvItems.post {
-                    // autant de colonnes que la largeur le permet (≈ 150 dp par jaquette)
-                    val cell = 150 * resources.displayMetrics.density
-                    grid.spanCount = (rvItems.width / cell).toInt().coerceIn(2, 8)
+                    // autant de colonnes que la largeur le permet (≈ 118 dp par jaquette : 5 par ligne sur télé)
+                    val cell = 118 * resources.displayMetrics.density
+                    grid.spanCount = (rvItems.width / cell).toInt().coerceIn(if (resources.getBoolean(R.bool.wide)) 5 else 2, 8)
                 }
             }
         }

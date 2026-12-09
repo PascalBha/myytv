@@ -57,7 +57,7 @@ class ReplayActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.headerTitle).text = "Replay · ${channel.name}"
         findViewById<View>(R.id.accentBar).setBackgroundResource(R.drawable.accent_live)
         findViewById<View>(R.id.btnBack).apply {
-            focusZoom(1.1f)
+            focusZoom(1.08f)
             setOnClickListener { finish() }
         }
         status = findViewById(R.id.status)
