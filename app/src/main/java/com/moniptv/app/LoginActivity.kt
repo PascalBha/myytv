@@ -65,7 +65,7 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun connect() {
-        val acc = if (rbXtream.isChecked) {
+        var acc = if (rbXtream.isChecked) {
             Account(
                 type = Account.TYPE_XTREAM,
                 server = server.text.toString().trim(),
@@ -93,8 +93,21 @@ class LoginActivity : AppCompatActivity() {
             try {
                 Repo.clear()
                 Favorites.clear(this@LoginActivity)
-                val message: String
-                if (acc.isXtream) {
+                var message: String? = null
+                // lien M3U « get.php?username=…&password=… » : on essaie d'abord en Xtream (guide TV + replay)
+                acc.xtreamFromM3u()?.let { x ->
+                    try {
+                        message = XtreamApi(x).login()
+                        acc = x
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // l'API Xtream ne répond pas : on garde la playlist M3U
+                    }
+                }
+                if (message != null) {
+                    // déjà connecté en Xtream
+                } else if (acc.isXtream) {
                     message = XtreamApi(acc).login()
                 } else {
                     val text = Net.get(Net.normalizeUrl(acc.m3uUrl, trimSlash = false))
@@ -105,7 +118,7 @@ class LoginActivity : AppCompatActivity() {
                 }
                 Repo.account = acc
                 AccountStore.save(this@LoginActivity, acc)
-                Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
+                Toast.makeText(applicationContext, message ?: "", Toast.LENGTH_LONG).show()
                 openMain()
             } catch (e: CancellationException) {
                 throw e

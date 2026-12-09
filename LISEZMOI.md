@@ -13,6 +13,11 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 5.1 — Replay
+- Catégorie Replay toujours affichée dans le Direct ; si elle est vide, l'appli explique pourquoi (fournisseur sans replay, ou connexion par lien M3U).
+- Détection du replay plus large (serveurs qui indiquent « true », un nombre ou seulement la durée).
+- Lien M3U « get.php?username=…&password=… » : l'appli se connecte en Xtream quand c'est possible, ce qui active le guide TV complet et le replay.
+
 ## Nouveautés 5.0
 - L'heure s'affiche en haut à gauche avec la barre de lecture partout (direct, films, séries) ; le débit (5 barres) seulement pour les chaînes en direct.
 

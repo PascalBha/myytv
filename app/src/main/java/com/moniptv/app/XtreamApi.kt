@@ -72,8 +72,9 @@ class XtreamApi(account: Account) {
                 when (kind) {
                     Kind.LIVE -> {
                         val id = o.str("stream_id")
-                        val archive = o.str("tv_archive") == "1"
-                        val days = o.str("tv_archive_duration").toIntOrNull() ?: 0
+                        // replay : selon les serveurs, « 1 », 1, « true » ou seulement une durée en jours
+                        val days = o.str("tv_archive_duration").trim().toDoubleOrNull()?.toInt() ?: 0
+                        val archive = o.str("tv_archive").trim().lowercase() in setOf("1", "true", "yes") || days > 0
                         Entry(id, o.str("name"), o.str("stream_icon").ifBlank { null },
                             o.str("category_id"), kind, "$base/live/$user/$pass/$id.ts",
                             catchupDays = if (archive) days.coerceAtLeast(1) else 0)

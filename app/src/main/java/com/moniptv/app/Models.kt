@@ -82,6 +82,24 @@ data class Account(
 ) {
     val isXtream get() = type == TYPE_XTREAM
 
+    /**
+     * Un lien M3U de type « get.php?username=…&password=… » est en fait un compte Xtream :
+     * on le convertit pour profiter du guide TV complet et du replay.
+     */
+    fun xtreamFromM3u(): Account? {
+        if (isXtream) return null
+        val uri = runCatching { java.net.URI(m3uUrl.trim()) }.getOrNull() ?: return null
+        val q = uri.rawQuery ?: return null
+        val params = q.split("&").mapNotNull {
+            val i = it.indexOf('='); if (i <= 0) null
+            else it.substring(0, i).lowercase() to java.net.URLDecoder.decode(it.substring(i + 1), "UTF-8")
+        }.toMap()
+        val u = params["username"].orEmpty(); val p = params["password"].orEmpty()
+        if (u.isEmpty() || p.isEmpty() || uri.host.isNullOrEmpty()) return null
+        val port = if (uri.port > 0) ":${uri.port}" else ""
+        return Account(type = TYPE_XTREAM, server = "${uri.scheme ?: "http"}://${uri.host}$port", user = u, pass = p)
+    }
+
     /** Nom affiché dans la pastille du compte. */
     val label get() = if (isXtream) user else "Playlist M3U"
 

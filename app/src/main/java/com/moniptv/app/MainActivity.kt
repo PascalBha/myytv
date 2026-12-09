@@ -320,11 +320,10 @@ class MainActivity : AppCompatActivity() {
                 if (searchMode) head += kinds.map { k -> Cat(k.label) { e: Entry -> e.kind == k } }
                 replayIndex = -1
                 if (mode == Mode.LIVE) {
+                    // toujours affichée : si elle est vide, on explique pourquoi
                     val withReplay = all.count { it.catchupDays > 0 }
-                    if (withReplay > 0) {
-                        replayIndex = head.size
-                        head += Cat("Replay ($withReplay)") { e: Entry -> e.catchupDays > 0 }
-                    }
+                    replayIndex = head.size
+                    head += Cat("Replay ($withReplay)") { e: Entry -> e.catchupDays > 0 }
                 }
                 cats = head + serverCats
                 catAdapter.submit(cats.map { RowAdapter.Row(it.label, null) })
@@ -377,7 +376,10 @@ class MainActivity : AppCompatActivity() {
                 shown.isNotEmpty() -> "${shown.size} élément(s)"
                 historyMode -> "Rien dans l'historique ici."
                 selected == FAV_INDEX || favoritesMode -> "Aucun favori ici pour l'instant."
-                selected == replayIndex -> "Aucune chaîne avec replay."
+                selected == replayIndex -> if (Repo.account?.isXtream == true)
+                    "Aucune chaîne avec replay : votre fournisseur ne propose pas le replay sur cet abonnement."
+                else
+                    "Replay indisponible avec un lien M3U : connectez-vous avec vos identifiants Xtream (serveur, utilisateur, mot de passe)."
                 else -> getString(R.string.empty)
             }
         }
