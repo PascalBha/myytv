@@ -55,6 +55,9 @@ class LivePreview(
         handler.postDelayed(r, 250)
     }
 
+    /** Un flux d'aperçu est ouvert (ou sur le point de l'être). */
+    val isActive: Boolean get() = player != null || pending != null
+
     /** Relance l'aperçu de la dernière chaîne (retour du plein écran). */
     fun resume() {
         val e = current ?: return

@@ -115,9 +115,12 @@ class MainActivity : AppCompatActivity() {
                     preview?.stop()
                     startActivity(android.content.Intent(this, ReplayActivity::class.java))
                 } else {
-                    // libérer la connexion de l'aperçu avant d'ouvrir le plein écran
+                    // libérer la connexion de l'aperçu avant d'ouvrir le plein écran :
+                    // beaucoup de serveurs n'acceptent qu'une connexion, on leur laisse le temps de la fermer
+                    val hadPreview = preview?.isActive == true
                     preview?.stop()
-                    openEntry(shown, e)
+                    val list = shown
+                    if (hadPreview) rvItems.postDelayed({ openEntry(list, e) }, 700) else openEntry(list, e)
                 }
             }
         }

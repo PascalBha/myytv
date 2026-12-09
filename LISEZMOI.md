@@ -13,6 +13,10 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 4.5 — correctif lecture
+- Le lecteur relançait le flux au bout de 6 s de chargement, avant même que le serveur ait eu le temps de démarrer : la lecture n'arrivait jamais. Le 1er démarrage a maintenant 25 s, une coupure en cours de lecture 10 s ; délais réseau remis à 15 s / 20 s.
+- Direct : l'aperçu est coupé 0,7 s avant d'ouvrir le plein écran, pour que le serveur libère la connexion (abonnements à 1 connexion).
+
 ## Nouveautés 4.4
 - Réglages › Contrôle parental › Protection des contenus adultes : Activée (code demandé, comme avant) ou Désactivée (accès libre, contenu adulte visible partout, aucun code). Désactiver demande le code actuel ; activer sans code existant fait créer un code.
 
