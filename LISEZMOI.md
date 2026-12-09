@@ -13,6 +13,9 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 4.4
+- Réglages › Contrôle parental › Protection des contenus adultes : Activée (code demandé, comme avant) ou Désactivée (accès libre, contenu adulte visible partout, aucun code). Désactiver demande le code actuel ; activer sans code existant fait créer un code.
+
 ## Nouveautés 4.3
 - Direct en vignettes (télé) : 5 chaînes par ligne entre les catégories et l'aperçu vidéo. Chaque vignette garde toutes les infos : numéro, logo, nom, REPLAY, favori, heure et programme en cours, avancement. Sur téléphone, la liste reste en lignes.
 

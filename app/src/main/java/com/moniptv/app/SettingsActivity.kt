@@ -94,6 +94,37 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         header("CONTRÔLE PARENTAL")
+        row("Protection des contenus adultes", "Activée : code demandé pour les catégories adultes. Désactivée : accès libre, sans code",
+            value = { if (Parental.enabled) "Activée" else "Désactivée" }) { _ ->
+            if (Parental.enabled) {
+                // désactiver : le code actuel est demandé (sinon n'importe qui pourrait l'enlever)
+                if (Parental.hasPin) {
+                    askPin("Désactiver la protection", "Entrez votre code parental") { pin ->
+                        if (Parental.check(pin)) {
+                            Parental.enabled = false
+                            toast("Protection désactivée : plus de code demandé")
+                            refreshers.forEach { it() }
+                        } else toast("Code incorrect")
+                    }
+                } else {
+                    Parental.enabled = false
+                    toast("Protection désactivée : plus de code demandé")
+                    refreshers.forEach { it() }
+                }
+            } else {
+                // activer : on crée le code s'il n'existe pas encore
+                if (Parental.hasPin) {
+                    Parental.enabled = true
+                    toast("Protection activée : le code sera demandé")
+                    refreshers.forEach { it() }
+                } else {
+                    createParentalPin {
+                        Parental.enabled = true
+                        refreshers.forEach { it() }
+                    }
+                }
+            }
+        }
         row("Code parental", "Code à 4 chiffres demandé pour ouvrir les catégories adultes (Direct, Films, Séries)",
             value = { if (Parental.hasPin) "Activé" else "Pas encore créé (demandé à la 1re ouverture)" }) { refresh ->
             if (!Parental.hasPin) {

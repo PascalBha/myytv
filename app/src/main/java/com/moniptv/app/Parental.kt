@@ -44,7 +44,12 @@ object Parental {
      * Les catégories adultes sont-elles verrouillées en ce moment ?
      * Toujours, tant que le code n'a pas été saisi (ou créé, la toute première fois).
      */
-    val locked: Boolean get() = !unlocked
+    val locked: Boolean get() = enabled && !unlocked
+
+    /** Protection des contenus adultes activée (sinon : accès libre, aucun code demandé). */
+    var enabled: Boolean
+        get() = prefs?.getBoolean("actif", true) ?: true
+        set(v) { prefs?.edit()?.putBoolean("actif", v)?.apply(); unlocked = false }
 
     private fun hash(pin: String): String =
         MessageDigest.getInstance("SHA-256").digest("mytv-parental:$pin".toByteArray())

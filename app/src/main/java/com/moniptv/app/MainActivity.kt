@@ -300,12 +300,12 @@ class MainActivity : AppCompatActivity() {
                     if (!searchMode) {
                         serverCats += c.map { cat ->
                             val adult = Parental.isAdultName(cat.name)
-                            Cat(if (adult) "${cat.name}  (code)" else cat.name, adult) { e: Entry -> e.categoryId == cat.id }
+                            Cat(if (adult && Parental.enabled) "${cat.name}  (code)" else cat.name, adult) { e: Entry -> e.categoryId == cat.id }
                         }
                         val known = c.map { it.id }.toHashSet()
                         list.map { it.categoryId }.distinct().filter { it !in known }.forEach { id ->
                             val adult = Parental.isAdultName(id)
-                            serverCats += Cat(if (id.isBlank()) "Autres" else if (adult) "$id  (code)" else id, adult) { e: Entry -> e.categoryId == id }
+                            serverCats += Cat(if (id.isBlank()) "Autres" else if (adult && Parental.enabled) "$id  (code)" else id, adult) { e: Entry -> e.categoryId == id }
                         }
                     }
                 }
