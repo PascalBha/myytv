@@ -1,9 +1,10 @@
-My TV 6.3 - tuile Fire TV pleine (contient aussi toute la 6.2 :
-réglages par rubrique, bandes-annonces, plusieurs comptes)
+My TV 6.4 - tuile Fire TV en grand
 
-1. Dépôt « mytv » sur GitHub : Add file > Upload files.
-2. Ouvrez ce dossier, sélectionnez LISEZMOI.md ET le dossier app, et
-   glissez-les (pas le dossier « MyTV mise a jour 6.3 » lui-même). Commit changes.
+1. Dépôt « myytv » sur GitHub : Add file > Upload files.
+2. Ouvrez ce dossier, sélectionnez LISEZMOI.md ET le dossier app, et glissez-les
+   (pas le dossier « MyTV mise a jour 6.4 » lui-même). Commit changes.
 3. Onglet Actions : ATTENDEZ la coche verte (environ 5 minutes).
-4. Downloader, même code : l'installation doit indiquer 6.3.
-5. Si l'ancienne tuile reste, débranchez la clé quelques secondes et rebranchez-la.
+4. Downloader, même code : l'installation doit indiquer 6.4.
+5. Débranchez la clé Fire TV 10 secondes et rebranchez-la pour que la tuile se mette à jour.
+   Si elle reste petite : désinstallez l'appli (Paramètres > Applications) et réinstallez-la.
+   Les identifiants sont à retaper dans ce cas.

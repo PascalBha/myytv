@@ -13,6 +13,11 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 6.4 — tuile Fire TV en grand
+- Tuile Fire TV en grand : pour une appli installée hors Appstore, la Fire TV ignore la bannière et
+  prend l'icône de l'écran de démarrage. Cette icône est maintenant la bannière 16:9 elle-même,
+  donc le logo remplit toute la tuile.
+
 ## Nouveautés 6.3 — tuile Fire TV pleine
 - Icône plein cadre (fond gris uni jusqu'au bord, télé et « My TV ») : la Fire TV prend l'icône
   pour la tuile des applis installées hors Appstore et remplit les côtés avec la couleur du bord.
