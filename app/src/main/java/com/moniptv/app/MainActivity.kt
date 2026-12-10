@@ -2,6 +2,7 @@ package com.moniptv.app
 
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.ProgressBar
@@ -78,6 +79,7 @@ class MainActivity : AppCompatActivity() {
         val kind = runCatching { Kind.valueOf(intent.getStringExtra(EXTRA_KIND) ?: "") }.getOrNull() ?: Kind.LIVE
         kinds = if (searchMode) Kind.values().toList() else listOf(kind)
         mode = when {
+            favoritesMode -> Mode.LIVE        // TTV : Favoris = Direct / Films / Séries à gauche
             searchMode -> Mode.LIST
             kind == Kind.LIVE -> Mode.LIVE
             else -> Mode.GRID
@@ -102,9 +104,22 @@ class MainActivity : AppCompatActivity() {
         status = findViewById(R.id.status)
         rvItems = findViewById(R.id.rvItems)
 
-        catAdapter = RowAdapter(showImages = false) { pos -> selectCategory(pos) }
+        // TTV : catégories en pastilles. Films / Séries : en ligne sous la recherche ;
+        // Direct et Favoris (télé) : en colonne à gauche.
+        val wide = resources.getBoolean(R.bool.wide)
+        val catsLeft = wide && (mode == Mode.LIVE || favoritesMode)
+        catAdapter = RowAdapter(showImages = false, chips = true, column = catsLeft) { pos -> selectCategory(pos) }
         findViewById<RecyclerView>(R.id.rvCategories).apply {
-            layoutManager = LinearLayoutManager(this@MainActivity)
+            if (catsLeft) {
+                (parent as ViewGroup).removeView(this)
+                val slot = this@MainActivity.findViewById<ViewGroup>(R.id.leftCatsSlot)
+                slot.addView(this, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                slot.visibility = View.VISIBLE
+                this@MainActivity.findViewById<View>(R.id.topCatsSlot).visibility = View.GONE
+                layoutManager = LinearLayoutManager(this@MainActivity)
+            } else {
+                layoutManager = LinearLayoutManager(this@MainActivity, LinearLayoutManager.HORIZONTAL, false)
+            }
             adapter = catAdapter
         }
 
@@ -126,57 +141,12 @@ class MainActivity : AppCompatActivity() {
         }
         val fav: (Int) -> Unit = { pos -> toggleFavorite(pos) }
         rowAdapter = RowAdapter(onLongClick = fav, onClick = open)
-        val liveGrid = resources.getBoolean(R.bool.wide)
-        liveAdapter = LiveAdapter(grid = liveGrid, onClick = open, onLongClick = fav, onFocus = { pos -> showLivePanel(pos) },
+        // TTV : Direct en petites vignettes horizontales (4 par ligne sur télé), liste sur téléphone
+        liveAdapter = LiveAdapter(grid = wide, onClick = open, onLongClick = fav, onFocus = { pos -> showLivePanel(pos) },
             requestEpg = { e -> requestEpg(e) })
         posterAdapter = PosterAdapter(onClick = open, onLongClick = fav)
 
-        when (mode) {
-            Mode.LIST -> {
-                rvItems.layoutManager = LinearLayoutManager(this)
-                rvItems.adapter = rowAdapter
-            }
-            Mode.LIVE -> {
-                // Télé : chaînes en vignettes paysage, 3 par ligne ; téléphone : liste
-                rvItems.layoutManager = if (liveGrid) GridLayoutManager(this, 3) else LinearLayoutManager(this)
-                if (liveGrid) {
-                    val pad = (10 * resources.displayMetrics.density).toInt()
-                    rvItems.setPadding(pad, pad, pad, pad)
-                }
-                rvItems.adapter = liveAdapter
-                if (liveGrid) {
-                    // plus de place pour la grille : catégories et panneau un peu plus étroits
-                    fun weight(id: Int, w: Float) {
-                        val v = findViewById<View>(id)
-                        v.layoutParams = (v.layoutParams as android.widget.LinearLayout.LayoutParams).apply { weight = w }
-                    }
-                    weight(R.id.rvCategories, 0.85f)
-                    weight(R.id.rvItems, 2.55f)
-                    weight(R.id.livePanel, 1.2f)
-                    findViewById<View>(R.id.livePanel).visibility = View.VISIBLE
-                    val box = findViewById<View>(R.id.previewBox)
-                    // cadre au format télé (16:9) sur toute la largeur du panneau
-                    box.post {
-                        if (box.width > 0) box.layoutParams = box.layoutParams.apply { height = box.width * 9 / 16 }
-                    }
-                    preview = LivePreview(this, findViewById(R.id.previewView),
-                        findViewById(R.id.panelLogo), findViewById(R.id.previewSpinner))
-                }
-            }
-            Mode.GRID -> {
-                // marge pour que la jaquette agrandie (sélection) ne soit pas coupée sur les bords
-                val pad = (12 * resources.displayMetrics.density).toInt()
-                rvItems.setPadding(pad, pad, pad, pad)
-                val grid = GridLayoutManager(this, 3)
-                rvItems.layoutManager = grid
-                rvItems.adapter = posterAdapter
-                rvItems.post {
-                    // autant de colonnes que la largeur le permet (≈ 118 dp par jaquette : 5 par ligne sur télé)
-                    val cell = 118 * resources.displayMetrics.density
-                    grid.spanCount = (rvItems.width / cell).toInt().coerceIn(if (resources.getBoolean(R.bool.wide)) 5 else 2, 8)
-                }
-            }
-        }
+        setMode(mode)
 
         search.setText(query.orEmpty())
         search.doAfterTextChanged { applyFilter() }
@@ -187,7 +157,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         // retour du plein écran : l'aperçu reprend sur la chaîne sélectionnée
-        if (AppSettings.previewMode > 0) preview?.resume()
+        if (AppSettings.previewMode > 0 && mode == Mode.LIVE) preview?.resume()
         // Les favoris ont pu changer ailleurs (fiche, lecteur, accueil)
         if (::rowAdapter.isInitialized && historyMode) loadHistory()
         else if (::rowAdapter.isInitialized && favoritesMode) loadFavorites()
@@ -270,8 +240,8 @@ class MainActivity : AppCompatActivity() {
     private fun loadFavorites() {
         all = Favorites.all()
         fun isSeries(e: Entry) = e.kind == Kind.SERIES || e.url?.contains("/series/") == true
+        // TTV : Direct / Films / Séries (pas de « Tout » : chaque type a son affichage)
         cats = listOf(
-            Cat("Tout (${all.size})") { true },
             Cat("Direct (${all.count { it.kind == Kind.LIVE }})") { e: Entry -> e.kind == Kind.LIVE },
             Cat("Films (${all.count { it.kind == Kind.MOVIE && !isSeries(it) }})") { e: Entry -> e.kind == Kind.MOVIE && !isSeries(e) },
             Cat("Séries (${all.count { isSeries(it) }})") { e: Entry -> isSeries(e) },
@@ -283,7 +253,7 @@ class MainActivity : AppCompatActivity() {
         progress.visibility = View.GONE
         applyFilter()
         if (all.isEmpty()) status.text = getString(R.string.favorites_empty)
-        else status.text = "${status.text}  ·  ${Favorites.homeEntries().size}/${Favorites.HOME_MAX} sur l'accueil — maintenir OK pour choisir"
+        else status.text = "${status.text}  ·  maintenir OK pour retirer un favori"
     }
 
     private fun load() {
@@ -356,8 +326,58 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Affichage des éléments : liste, vignettes du Direct (+ aperçu à droite) ou jaquettes. */
+    private fun setMode(m: Mode) {
+        mode = m
+        val wide = resources.getBoolean(R.bool.wide)
+        val dp = resources.displayMetrics.density
+        val panel = findViewById<View>(R.id.livePanel)
+        when (m) {
+            Mode.LIST -> {
+                rvItems.setPadding(0, 0, 0, (8 * dp).toInt())
+                rvItems.layoutManager = LinearLayoutManager(this)
+                rvItems.adapter = rowAdapter
+                panel.visibility = View.GONE
+            }
+            Mode.LIVE -> {
+                val pad = (6 * dp).toInt()
+                rvItems.setPadding(pad, pad, pad, pad)
+                rvItems.layoutManager = if (wide) GridLayoutManager(this, 4) else LinearLayoutManager(this)
+                rvItems.adapter = liveAdapter
+                if (wide) {
+                    panel.visibility = View.VISIBLE
+                    val box = findViewById<View>(R.id.previewBox)
+                    box.post { if (box.width > 0) box.layoutParams = box.layoutParams.apply { height = box.width * 9 / 16 } }
+                    if (preview == null) preview = LivePreview(this, findViewById(R.id.previewView),
+                        findViewById(R.id.panelLogo), findViewById(R.id.previewSpinner))
+                }
+            }
+            Mode.GRID -> {
+                preview?.stop()
+                panel.visibility = View.GONE
+                focusedLive = null
+                // marge pour que la jaquette agrandie (sélection) ne soit pas coupée sur les bords
+                val pad = (12 * dp).toInt()
+                rvItems.setPadding(pad, pad, pad, pad)
+                val grid = GridLayoutManager(this, 7)
+                rvItems.layoutManager = grid
+                rvItems.adapter = posterAdapter
+                rvItems.post {
+                    // TTV : jaquettes plus petites (≈ 110 dp, au moins 6 par ligne sur télé)
+                    val cell = 110 * dp
+                    grid.spanCount = (rvItems.width / cell).toInt().coerceIn(if (wide) 6 else 3, 9)
+                }
+            }
+        }
+    }
+
     private fun selectCategory(pos: Int) {
         if (pos !in cats.indices) return
+        // Favoris : Direct → vignettes + aperçu, Films / Séries → jaquettes
+        if (favoritesMode) {
+            val want = if (pos == 0) Mode.LIVE else Mode.GRID
+            if (want != mode) setMode(want)
+        }
         if (cats[pos].adult && Parental.locked) {
             requireParentalPin { selectCategory(pos) }
             return
@@ -399,38 +419,17 @@ class MainActivity : AppCompatActivity() {
         e.name, e.logo, Favorites.isFav(e),
         tag = when {
             historyMode -> historyLabel(e)
-            favoritesMode && Favorites.isOnHome(e) -> "ACCUEIL"
             else -> null
         },
     )
 
-    /** Écran Favoris : maintenir OK propose d'afficher sur l'accueil ou de retirer. */
+    /** Écran Favoris (TTV) : maintenir OK propose de retirer le favori. */
     private fun favoriteMenu(e: Entry) {
-        val onHome = Favorites.isOnHome(e)
-        val items = arrayOf(
-            if (onHome) "Retirer de l'accueil (reste en favori)" else "Afficher sur l'accueil",
-            "Retirer des favoris",
-        )
         AlertDialog.Builder(this)
             .setTitle(e.name)
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> if (onHome) {
-                        Favorites.setOnHome(this, e, false)
-                        toast("Retiré de l'accueil")
-                    } else if (Favorites.setOnHome(this, e, true)) {
-                        toast("Affiché sur l'accueil")
-                    } else {
-                        AlertDialog.Builder(this)
-                            .setMessage("L'accueil affiche ${Favorites.HOME_MAX} favoris maximum. Retirez-en un de l'accueil d'abord.")
-                            .setPositiveButton(R.string.ok, null)
-                            .show()
-                    }
-                    1 -> {
-                        Favorites.toggle(this, e)
-                        toast(getString(R.string.fav_removed))
-                    }
-                }
+            .setItems(arrayOf("Retirer des favoris")) { _, _ ->
+                Favorites.toggle(this, e)
+                toast(getString(R.string.fav_removed))
                 loadFavorites()
             }
             .show()

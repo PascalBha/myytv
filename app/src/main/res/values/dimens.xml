@@ -11,4 +11,10 @@
     <dimen name="detail_poster_h">180dp</dimen>
     <dimen name="episode_w">180dp</dimen>
     <dimen name="episode_h">101dp</dimen>
+    <dimen name="form_side_pad">24dp</dimen>
+    <dimen name="home_cards_pad">0dp</dimen>
+    <dimen name="preview_w">200dp</dimen>
+    <dimen name="live_cats_w">150dp</dimen>
+    <dimen name="live_panel_w">280dp</dimen>
+    <dimen name="settings_cats_w">180dp</dimen>
 </resources>

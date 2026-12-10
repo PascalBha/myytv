@@ -33,8 +33,9 @@ class LoginActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Compte déjà enregistré : on va directement au catalogue
-        AccountStore.load(this)?.let {
+        adding = intent.getBooleanExtra(EXTRA_ADD, false)
+        // Compte déjà enregistré : on va directement au catalogue (sauf ajout d'un compte)
+        if (!adding) AccountStore.load(this)?.let {
             Repo.account = it
             openMain()
             return
@@ -64,6 +65,13 @@ class LoginActivity : AppCompatActivity() {
         btnConnect.setOnClickListener { connect() }
     }
 
+    /** Ajout d'un deuxième compte (depuis les Réglages). */
+    private var adding = false
+
+    companion object {
+        const val EXTRA_ADD = "ajout_compte"
+    }
+
     private fun connect() {
         var acc = if (rbXtream.isChecked) {
             Account(
@@ -89,6 +97,8 @@ class LoginActivity : AppCompatActivity() {
         progress.visibility = View.VISIBLE
         btnConnect.isEnabled = false
 
+        // ajout d'un compte : on repart de listes vides (celles du compte actuel sont oubliées)
+        if (adding) Repo.clear()
         lifecycleScope.launch {
             try {
                 Repo.clear()
@@ -132,7 +142,9 @@ class LoginActivity : AppCompatActivity() {
     }
 
     private fun openMain() {
-        startActivity(Intent(this, HomeActivity::class.java))
+        val i = Intent(this, HomeActivity::class.java)
+        if (adding) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        startActivity(i)
         finish()
     }
 }

@@ -12,6 +12,10 @@ import coil.load
 /** Liste (logo + titre + étoile), utilisable au doigt comme à la télécommande. */
 class RowAdapter(
     private val showImages: Boolean = true,
+    /** TTV : catégories en pastilles horizontales. */
+    private val chips: Boolean = false,
+    /** TTV (Direct, Favoris) : pastilles empilées en colonne, sur toute la largeur. */
+    private val column: Boolean = false,
     private val onLongClick: ((Int) -> Unit)? = null,
     private val onClick: (Int) -> Unit,
 ) : RecyclerView.Adapter<RowAdapter.VH>() {
@@ -50,7 +54,14 @@ class RowAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-        VH(LayoutInflater.from(parent.context).inflate(R.layout.item_row, parent, false))
+        VH(LayoutInflater.from(parent.context).inflate(if (chips) R.layout.item_chip else R.layout.item_row, parent, false).also { v ->
+            if (column) {
+                val dp = parent.resources.displayMetrics.density
+                v.layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (34 * dp).toInt()).apply {
+                    bottomMargin = (7 * dp).toInt()
+                }
+            }
+        })
 
     override fun getItemCount() = rows.size
 

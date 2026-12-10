@@ -73,6 +73,8 @@ data class Details(
     val director: String = "",
     val cast: String = "",
     val seasons: List<Season> = emptyList(),
+    /** Bande-annonce : identifiant de la vidéo YouTube donné par le serveur (souvent absent). */
+    val trailer: String? = null,
 )
 
 data class Account(
@@ -112,11 +114,29 @@ data class Account(
 }
 
 /** Mémorise le compte dans le stockage privé de l'application. */
+/**
+ * Comptes enregistrés (TTV : plusieurs comptes possibles, un seul actif à la fois).
+ * Le compte actif reste aussi aux anciennes clés, pour rester compatible.
+ */
 object AccountStore {
     private const val PREFS = "compte"
 
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun key(a: Account) = if (a.isXtream) "x|${a.server.trimEnd('/')}|${a.user}" else "m|${a.m3uUrl}"
+
+    private fun toJson(a: Account) = org.json.JSONObject().apply {
+        put("type", a.type); put("server", a.server); put("user", a.user); put("pass", a.pass); put("m3u", a.m3uUrl)
+    }
+
+    private fun fromJson(o: org.json.JSONObject) = Account(
+        type = o.optString("type", Account.TYPE_XTREAM),
+        server = o.optString("server"), user = o.optString("user"),
+        pass = o.optString("pass"), m3uUrl = o.optString("m3u"),
+    )
+
     fun load(ctx: Context): Account? {
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val p = prefs(ctx)
         val type = p.getString("type", null) ?: return null
         return Account(
             type = type,
@@ -127,8 +147,33 @@ object AccountStore {
         )
     }
 
+    /** Tous les comptes enregistrés (le compte actif compris). */
+    fun all(ctx: Context): List<Account> {
+        val list = mutableListOf<Account>()
+        runCatching {
+            val arr = org.json.JSONArray(prefs(ctx).getString("liste", "[]"))
+            for (i in 0 until arr.length()) list += fromJson(arr.getJSONObject(i))
+        }
+        load(ctx)?.let { act -> if (list.none { key(it) == key(act) }) list.add(0, act) }
+        return list
+    }
+
+    private fun saveList(ctx: Context, list: List<Account>) {
+        val arr = org.json.JSONArray(); list.forEach { arr.put(toJson(it)) }
+        prefs(ctx).edit().putString("liste", arr.toString()).apply()
+    }
+
+    fun isActive(ctx: Context, a: Account) = load(ctx)?.let { key(it) == key(a) } == true
+
+    /** Enregistre le compte (ajout ou mise à jour) et en fait le compte actif. */
     fun save(ctx: Context, a: Account) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        val list = all(ctx).filterNot { key(it) == key(a) }.toMutableList().apply { add(a) }
+        saveList(ctx, list)
+        setActive(ctx, a)
+    }
+
+    fun setActive(ctx: Context, a: Account) {
+        prefs(ctx).edit()
             .putString("type", a.type)
             .putString("server", a.server)
             .putString("user", a.user)
@@ -137,7 +182,21 @@ object AccountStore {
             .apply()
     }
 
+    /** Supprime un compte ; s'il était actif, le suivant devient actif. Renvoie le nouveau compte actif. */
+    fun remove(ctx: Context, a: Account): Account? {
+        val wasActive = isActive(ctx, a)
+        val list = all(ctx).filterNot { key(it) == key(a) }
+        saveList(ctx, list)
+        if (!wasActive) return load(ctx)
+        val next = list.firstOrNull()
+        if (next != null) setActive(ctx, next) else {
+            prefs(ctx).edit().remove("type").remove("server").remove("user").remove("pass").remove("m3u").apply()
+        }
+        return next
+    }
+
+    /** Déconnexion complète : tous les comptes sont effacés. */
     fun clear(ctx: Context) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        prefs(ctx).edit().clear().apply()
     }
 }
