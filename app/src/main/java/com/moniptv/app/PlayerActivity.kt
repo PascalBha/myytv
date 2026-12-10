@@ -36,6 +36,8 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.DefaultTimeBar
+import androidx.media3.common.ForwardingPlayer
 
 /**
  * Lecteur plein écran.
@@ -123,7 +125,7 @@ class PlayerActivity : AppCompatActivity() {
             .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
             .build()
             .also { p ->
-                playerView.player = p
+                playerView.player = withSeekStep(p)
                 p.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) = onError(error)
                     override fun onPlaybackStateChanged(state: Int) {
@@ -149,6 +151,8 @@ class PlayerActivity : AppCompatActivity() {
                 })
             }
         playerView.keepScreenOn = true
+        // pas du curseur de la barre de progression (flèches gauche / droite quand elle est sélectionnée)
+        playerView.findViewById<DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)?.setKeyTimeIncrement(stepMs)
         // Heure (en haut à gauche) et débit (en haut à droite) : affichés avec la barre de lecture
         playerView.setControllerVisibilityListener(PlayerView.ControllerVisibilityListener { vis ->
             showTopInfo(vis == View.VISIBLE)
@@ -214,6 +218,44 @@ class PlayerActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ roue crantée
 
     /** Menu de lecture : bouton Menu de la télécommande, ou roue crantée de la barre de lecture. */
+    /** Pas du curseur de la barre de progression (flèches gauche / droite). */
+    private val stepMs = 10_000L
+
+    /**
+     * Saut qui grandit : 1er appui 10 s, 2e appui rapproché 20 s, 3e appui 30 s (puis 30 s à chaque appui).
+     * On revient à 10 s après 2 s sans appuyer, ou si on change de sens.
+     */
+    private val seekSteps = longArrayOf(10_000L, 20_000L, 30_000L)
+    private var seekStreak = 0
+    private var seekDir = 0
+    private var lastSeekAt = 0L
+
+    private fun nextJump(dir: Int): Long {
+        val now = android.os.SystemClock.uptimeMillis()
+        seekStreak = if (dir == seekDir && now - lastSeekAt < 2_000L) (seekStreak + 1).coerceAtMost(seekSteps.size - 1) else 0
+        seekDir = dir
+        lastSeekAt = now
+        return seekSteps[seekStreak]
+    }
+
+    /** Montant affiché sur les boutons : celui du prochain appui. */
+    private fun upcomingJump(dir: Int): Long {
+        val fresh = android.os.SystemClock.uptimeMillis() - lastSeekAt < 2_000L && dir == seekDir
+        return if (fresh) seekSteps[(seekStreak + 1).coerceAtMost(seekSteps.size - 1)] else seekSteps[0]
+    }
+
+    /** Le lecteur vu par la barre de lecture : avance / retour qui grandissent (10, 20, 30 s). */
+    private fun withSeekStep(p: ExoPlayer): Player = object : ForwardingPlayer(p) {
+        override fun getSeekBackIncrement(): Long = upcomingJump(-1)
+        override fun getSeekForwardIncrement(): Long = upcomingJump(1)
+        override fun seekBack() = seekTo((currentPosition - nextJump(-1)).coerceAtLeast(0L))
+        override fun seekForward() {
+            val d = duration
+            val t = currentPosition + nextJump(1)
+            seekTo(if (d != C.TIME_UNSET && d > 0) t.coerceAtMost((d - 1000L).coerceAtLeast(0L)) else t)
+        }
+    }
+
     private fun openPlayerMenu() {
         val e = Repo.playlist.getOrNull(index)
         val canFav = e != null && !e.id.startsWith("replay-")
@@ -355,8 +397,35 @@ class PlayerActivity : AppCompatActivity() {
         }
     }
 
+    /** « Reste 1:06:48 · Fin à 01:05 » (films, séries, replay), mis à jour chaque seconde. */
+    private val timeLeftTick = object : Runnable {
+        override fun run() {
+            val v = findViewById<TextView>(R.id.timeLeft)
+            val p = player
+            val d = p?.duration ?: C.TIME_UNSET
+            if (p == null || d == C.TIME_UNSET || d <= 0 || p.isCurrentMediaItemLive) {
+                v.visibility = View.GONE
+            } else {
+                val left = (d - p.currentPosition).coerceAtLeast(0L)
+                val end = java.text.SimpleDateFormat("HH:mm", Locale.FRANCE)
+                    .format(java.util.Date(System.currentTimeMillis() + (left / p.playbackParameters.speed).toLong()))
+                v.text = "Durée ${hms(d)}   ·   Reste ${hms(left)}   ·   Fin à $end"
+                v.visibility = View.VISIBLE
+            }
+            playerView.postDelayed(this, 1000)
+        }
+    }
+
+    private fun hms(ms: Long): String {
+        val s = ms / 1000
+        return if (s >= 3600) String.format(Locale.FRANCE, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+        else String.format(Locale.FRANCE, "%d:%02d", s / 60, s % 60)
+    }
+
     /** Affiche ou masque l'heure et le débit en même temps que la barre de lecture (selon les Réglages). */
     private fun showTopInfo(visible: Boolean) {
+        playerView.removeCallbacks(timeLeftTick)
+        if (visible) timeLeftTick.run() else findViewById<TextView>(R.id.timeLeft).visibility = View.GONE
         val clock = findViewById<TextView>(R.id.playerClock)
         playerView.removeCallbacks(clockTick)
         if (visible && AppSettings.showClock) {
@@ -512,6 +581,17 @@ class PlayerActivity : AppCompatActivity() {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) openPlayerMenu()
             return true
         }
+        // Touches avance / retour rapide de la télécommande : saut de 10, 20 ou 30 s, et la barre s'affiche
+        if (event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || event.keyCode == KeyEvent.KEYCODE_MEDIA_REWIND) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                val vp = playerView.player
+                if (vp != null && vp.isCurrentMediaItemSeekable) {
+                    if (event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) vp.seekForward() else vp.seekBack()
+                }
+                playerView.showController()
+            }
+            return true
+        }
         if (live && event.action == KeyEvent.ACTION_DOWN && !playerView.isControllerFullyVisible) {
             when (event.keyCode) {
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_CHANNEL_UP -> { play(index - 1); return true }
@@ -543,6 +623,7 @@ class PlayerActivity : AppCompatActivity() {
         super.onStop()
         if (::playerView.isInitialized) {
             playerView.removeCallbacks(clockTick)
+            playerView.removeCallbacks(timeLeftTick)
             playerView.removeCallbacks(reconnect)
             playerView.removeCallbacks(stallWatchdog)
         }

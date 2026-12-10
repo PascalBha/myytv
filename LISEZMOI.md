@@ -13,6 +13,17 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 5.6
+- Avance / retour rapide qui grandit : 1er appui 10 s, 2e appui rapproché 20 s, 3e appui 30 s (puis 30 s à chaque appui). Retour à 10 s après 2 s sans appuyer ou en changeant de sens. Fonctionne avec les boutons de la barre de lecture et les touches ⏪ / ⏩ de la télécommande. Le réglage fixe 10 / 20 / 30 s de la 5.4 est remplacé par ce fonctionnement.
+
+## Nouveautés 5.5
+- Films, séries, replay : avec la barre de lecture, « Durée · Reste · Fin à » au-dessus de la barre de progression (en plus du temps écoulé à gauche et de la durée totale à droite).
+
+## Nouveautés 5.4 — avance / retour rapide
+- Boutons reculer / avancer de chaque côté de Pause / Lecture, avec un saut de 10, 20 ou 30 secondes (Réglages › Avance et retour rapides, ou bouton Menu pendant la lecture). Les touches « avance rapide / retour rapide » de la télécommande font le même saut.
+- Barre de progression avec un point (curseur) bien visible : sélectionnez-la et déplacez-vous avec les flèches gauche / droite (par pas de 10, 20 ou 30 s, en continu si on reste appuyé).
+- En direct, le saut n'est possible que si le flux de la chaîne le permet (sinon les boutons restent grisés).
+
 ## Nouveautés 5.3
 - Catégorie Replay de nouveau affichée seulement quand l'abonnement propose le replay (comme au départ). La détection élargie et la connexion Xtream des liens get.php de la 5.1 sont conservées.
 

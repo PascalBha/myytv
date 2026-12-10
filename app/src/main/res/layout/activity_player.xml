@@ -9,8 +9,35 @@
         android:id="@+id/playerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        app:bar_height="5dp"
+        app:buffered_color="#66FFFFFF"
+        app:played_color="#FFE5484D"
+        app:scrubber_color="#FFFFFFFF"
+        app:scrubber_dragged_size="24dp"
+        app:scrubber_enabled_size="16dp"
         app:show_buffering="always"
-        app:show_subtitle_button="false" />
+        app:show_fastforward_button="true"
+        app:show_rewind_button="true"
+        app:show_subtitle_button="false"
+        app:unplayed_color="#33FFFFFF" />
+
+    <!-- Films / séries : temps restant et heure de fin, au-dessus de la barre de progression -->
+    <TextView
+        android:id="@+id/timeLeft"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="104dp"
+        android:background="@drawable/badge_bg"
+        android:fontFamily="sans-serif-medium"
+        android:paddingStart="12dp"
+        android:paddingTop="5dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="5dp"
+        android:textColor="@color/text"
+        android:textSize="15sp"
+        android:visibility="gone" />
 
     <!-- Heure en haut à gauche, affichée avec la barre de lecture (option dans Réglages) -->
     <TextView

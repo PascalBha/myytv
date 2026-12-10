@@ -61,6 +61,11 @@ object AppSettings {
 
     val previewVolume: Float get() = if (previewMode == 2) 1f else 0f
 
+    /** Avance / retour rapide : 10, 20 ou 30 secondes. */
+    var seekStep: Int
+        get() = p.getInt("saut_secondes", 10)
+        set(v) = p.edit().putInt("saut_secondes", v).apply()
+
     /** Afficher l'heure en haut à gauche avec la barre de lecture. */
     var showClock: Boolean
         get() = p.getBoolean("afficher_heure", true)

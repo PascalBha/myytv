@@ -11,8 +11,8 @@ android {
         applicationId = "com.moniptv.app"
         minSdk = 21          // Android 5.0 : couvre les Fire TV Stick et vieilles box
         targetSdk = 35
-        versionCode = 34
-        versionName = "5.3"
+        versionCode = 37
+        versionName = "5.6"
     }
 
     // Signature fixe : les nouvelles versions s'installent par-dessus l'ancienne
