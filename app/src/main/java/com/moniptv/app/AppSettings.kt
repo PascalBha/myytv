@@ -71,6 +71,13 @@ object AppSettings {
         get() = p.getInt("format_direct", 0)
         set(v) = p.edit().putInt("format_direct", v).apply()
 
+    /** Bandes-annonces sur la fiche : 0 = automatique (sans le son), 1 = seulement sur bouton, 2 = désactivées. */
+    var trailerMode: Int
+        get() = p.getInt("bande_annonce", 0)
+        set(v) = p.edit().putInt("bande_annonce", v).apply()
+
+    val trailerModes = listOf("Automatique (sans le son)", "Seulement avec le bouton", "Désactivées")
+
     /** Afficher l'heure en haut à gauche avec la barre de lecture. */
     var showClock: Boolean
         get() = p.getBoolean("afficher_heure", true)

@@ -114,6 +114,7 @@ class XtreamApi(account: Account) {
             rating = rating(info.str("rating")).orEmpty().ifBlank { e.rating.orEmpty() },
             director = info.str("director"),
             cast = info.str("cast").ifBlank { info.str("actors") },
+            trailer = youtubeId(info.str("youtube_trailer").ifBlank { info.str("trailer") }),
         )
     }
 
@@ -165,6 +166,7 @@ class XtreamApi(account: Account) {
             director = info.str("director"),
             cast = info.str("cast"),
             seasons = seasons,
+            trailer = youtubeId(info.str("youtube_trailer").ifBlank { info.str("trailer") }),
         )
     }
 
@@ -236,6 +238,14 @@ class XtreamApi(account: Account) {
         is JSONArray -> (0 until b.length()).map { b.optString(it) }.firstOrNull { it.isNotBlank() && it != "null" }
         is String -> b.takeIf { it.isNotBlank() && it != "null" }
         else -> null
+    }
+
+    /** Identifiant YouTube (11 caractères) à partir d'un identifiant seul ou d'une adresse YouTube. */
+    private fun youtubeId(raw: String): String? {
+        val s = raw.trim()
+        if (s.isEmpty()) return null
+        if (Regex("^[A-Za-z0-9_-]{11}$").matches(s)) return s
+        return Regex("(?:v=|youtu\\.be/|embed/|shorts/)([A-Za-z0-9_-]{11})").find(s)?.groupValues?.get(1)
     }
 
     /** « 2024 · Action » (premier genre seulement), ou ce qui est disponible. */

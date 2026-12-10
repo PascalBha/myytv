@@ -13,6 +13,16 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 6.2 — réglages par rubrique, bandes-annonces, plusieurs comptes
+- Réglages (télé) : rubriques en bulles à gauche (Profil, Lecture, Contrôle parental, Historique,
+  Mise à jour des listes, Heure et guide TV, Réseau, Compte), réglages de la rubrique à droite.
+- Fiche d'un film ou d'une série : la bande-annonce (si le serveur en fournit une) démarre en fond
+  au bout de 2 s, sans le son. Bouton « Bande-annonce avec le son » : plein écran avec le son
+  (OK = pause / lecture, gauche / droite = 10 s, Retour = revenir à la fiche).
+- Réglages › Lecture › Bandes-annonces : Automatique (sans le son) / Seulement avec le bouton / Désactivées.
+- Plusieurs comptes : Réglages › Compte › Ajouter un compte, et Comptes pour passer de l'un
+  à l'autre ou en supprimer un. Favoris et historique sont communs à tous les comptes.
+
 ## Nouveautés 6.1 — direct : écran noir / chargement sans fin
 - Chaînes en direct lues d'abord en HLS (.m3u8), plus fiable avec le lecteur Android, puis en TS si besoin (Réglages › Format des chaînes en direct pour inverser).
 - Si l'image ne démarre pas en 12 s, passage immédiat à l'autre format au lieu de recharger le même.

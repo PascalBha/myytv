@@ -90,8 +90,184 @@ class DetailActivity : AppCompatActivity() {
         loadDetails()
     }
 
+    override fun onPause() {
+        super.onPause()
+        // on quitte la fiche ou on lance la lecture : la bande-annonce s'arrête et libère la mémoire
+        trailerHandler.removeCallbacksAndMessages(null)
+        stopTrailer()
+    }
+
+    override fun onDestroy() {
+        trailerHandler.removeCallbacksAndMessages(null)
+        runCatching { findViewById<android.webkit.WebView>(R.id.trailerWeb)?.destroy() }
+        super.onDestroy()
+    }
+
+    // ------------------------------------------------------------------ Bande-annonce (YouTube)
+
+    private val trailerHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var trailerId: String? = null
+    private var trailerPlaying = false
+
+    private fun setupTrailer(id: String?) {
+        trailerId = id
+        val btn = findViewById<View>(R.id.btnTrailer)
+        if (id == null || AppSettings.trailerMode == 2) {
+            btn.visibility = View.GONE
+            return
+        }
+        btn.visibility = View.VISIBLE
+        btn.focusZoom(1.05f)
+        // le bouton lance la bande-annonce en plein écran, avec le son
+        btn.setOnClickListener { enterTrailerFullscreen() }
+        scheduleAutoTrailer()
+    }
+
+    /** Mode automatique : la bande-annonce démarre sans le son 2 s après l'ouverture de la fiche. */
+    private fun scheduleAutoTrailer() {
+        if (trailerId == null || AppSettings.trailerMode != 0) return
+        trailerHandler.removeCallbacksAndMessages(null)
+        trailerHandler.postDelayed({ if (!isFinishing && !trailerPlaying) startTrailer(sound = false) }, 2_000)
+    }
+
+    private inner class TrailerBridge {
+        @android.webkit.JavascriptInterface
+        fun playing() = runOnUiThread {
+            if (!trailerPlaying) return@runOnUiThread
+            findViewById<View>(R.id.trailerWeb).visibility = View.VISIBLE
+            findViewById<View>(R.id.backdrop).animate().alpha(0f).setDuration(600).start()
+        }
+
+        @android.webkit.JavascriptInterface
+        fun failed() = runOnUiThread {
+            stopTrailer()
+            findViewById<View>(R.id.btnTrailer).visibility = View.GONE
+            trailerId = null
+        }
+    }
+
+    @android.annotation.SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")
+    private fun startTrailer(sound: Boolean) {
+        val id = trailerId ?: return
+        val web = findViewById<android.webkit.WebView>(R.id.trailerWeb)
+        if (trailerPlaying) {
+            if (sound) {
+                web.evaluateJavascript("unmute()", null)
+                setTrailerBadge(sound = true)
+            }
+            return
+        }
+        web.settings.javaScriptEnabled = true
+        web.settings.mediaPlaybackRequiresUserGesture = false
+        web.setBackgroundColor(android.graphics.Color.BLACK)
+        web.webChromeClient = android.webkit.WebChromeClient()
+        web.removeJavascriptInterface("Android")
+        web.addJavascriptInterface(TrailerBridge(), "Android")
+        val html = """<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#p{position:absolute;top:50%;left:50%;width:177.78vh;height:56.25vw;min-width:100%;min-height:100%;transform:translate(-50%,-50%);pointer-events:none}</style></head>
+<body><div id="p"></div><script src="https://www.youtube.com/iframe_api"></script><script>
+var player;
+function onYouTubeIframeAPIReady(){player=new YT.Player('p',{videoId:'$id',
+ playerVars:{autoplay:1,mute:${if (sound) 0 else 1},controls:0,rel:0,playsinline:1,iv_load_policy:3,loop:1,playlist:'$id',origin:'https://ttv.app'},
+ events:{onReady:function(e){e.target.playVideo();},onError:function(e){Android.failed();},
+ onStateChange:function(e){if(e.data==1)Android.playing();}}});}
+function unmute(){if(player){player.unMute();player.setVolume(100);}}
+function mute(){if(player){player.mute();}}
+function toggle(){if(!player)return;if(player.getPlayerState()==1)player.pauseVideo();else player.playVideo();}
+function seek(s){if(player){player.seekTo(Math.max(0,player.getCurrentTime()+s),true);}}
+function full(on){var p=document.getElementById('p');if(on){p.style.width='100%';p.style.height='100%';p.style.minWidth='0';p.style.minHeight='0';}
+ else{p.style.width='177.78vh';p.style.height='56.25vw';p.style.minWidth='100%';p.style.minHeight='100%';}}
+</script></body></html>"""
+        web.loadDataWithBaseURL("https://ttv.app/", html, "text/html", "utf-8", null)
+        trailerPlaying = true
+        setTrailerBadge(sound)
+    }
+
+    private fun setTrailerBadge(sound: Boolean) {
+        findViewById<TextView>(R.id.trailerBadge).apply {
+            visibility = View.VISIBLE
+            text = if (sound) "Bande-annonce · son activé" else "Bande-annonce · son coupé"
+        }
+        findViewById<TextView>(R.id.trailerText).text = if (sound) "Bande-annonce" else "Bande-annonce avec le son"
+    }
+
+    private fun stopTrailer() {
+        if (!trailerPlaying) return
+        trailerPlaying = false
+        findViewById<android.webkit.WebView>(R.id.trailerWeb)?.apply {
+            loadUrl("about:blank")
+            visibility = View.INVISIBLE
+        }
+        findViewById<View>(R.id.backdrop).animate().alpha(0.6f).setDuration(300).start()
+        findViewById<View>(R.id.trailerBadge).visibility = View.GONE
+        findViewById<TextView>(R.id.trailerText).text = "Bande-annonce avec le son"
+        if (trailerFull) exitTrailerFullscreen(stop = false)
+    }
+
+    // ------------------------------------------------------------------ Bande-annonce en plein écran
+
+    private var trailerFull = false
+    private val trailerViews = listOf(R.id.scroll, R.id.scrimH, R.id.scrimV, R.id.backdrop, R.id.trailerBadge)
+
+    private fun enterTrailerFullscreen() {
+        startTrailer(sound = true)
+        if (trailerFull) return
+        trailerFull = true
+        trailerViews.forEach { findViewById<View>(it).visibility = View.INVISIBLE }
+        findViewById<android.webkit.WebView>(R.id.trailerWeb).apply {
+            visibility = View.VISIBLE
+            evaluateJavascript("full(true)", null)
+        }
+        findViewById<View>(R.id.trailerHint).apply {
+            visibility = View.VISIBLE
+            postDelayed({ visibility = View.GONE }, 5_000)
+        }
+    }
+
+    /** Retour à la fiche ; la bande-annonce continue en fond sans le son (sauf [stop]). */
+    private fun exitTrailerFullscreen(stop: Boolean) {
+        if (!trailerFull) return
+        trailerFull = false
+        listOf(R.id.scroll, R.id.scrimH, R.id.scrimV).forEach { findViewById<View>(it).visibility = View.VISIBLE }
+        findViewById<View>(R.id.backdrop).visibility = View.VISIBLE
+        findViewById<View>(R.id.trailerHint).visibility = View.GONE
+        if (!stop && trailerPlaying) {
+            findViewById<android.webkit.WebView>(R.id.trailerWeb).evaluateJavascript("full(false);mute()", null)
+            setTrailerBadge(sound = false)
+        }
+        findViewById<View>(R.id.btnTrailer).requestFocus()
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (trailerFull && event.action == android.view.KeyEvent.ACTION_DOWN) {
+            val web = findViewById<android.webkit.WebView>(R.id.trailerWeb)
+            when (event.keyCode) {
+                android.view.KeyEvent.KEYCODE_BACK, android.view.KeyEvent.KEYCODE_ESCAPE -> {
+                    exitTrailerFullscreen(stop = false); return true
+                }
+                android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER,
+                android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, android.view.KeyEvent.KEYCODE_SPACE -> {
+                    web.evaluateJavascript("toggle()", null); return true
+                }
+                android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                    web.evaluateJavascript("seek(-10)", null); return true
+                }
+                android.view.KeyEvent.KEYCODE_DPAD_RIGHT, android.view.KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                    web.evaluateJavascript("seek(10)", null); return true
+                }
+            }
+            findViewById<View>(R.id.trailerHint).visibility = View.VISIBLE
+            return true
+        }
+        if (trailerFull && event.action == android.view.KeyEvent.ACTION_UP) return true
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onResume() {
         super.onResume()
+        // retour sur la fiche (après le film) : la bande-annonce automatique reprend
+        scheduleAutoTrailer()
         if (::episodeAdapter.isInitialized) {
             refreshFav()
             episodeAdapter.notifyDataSetChanged()
@@ -114,6 +290,7 @@ class DetailActivity : AppCompatActivity() {
                     details = d
                     status.visibility = View.GONE
                     show(d)
+                    setupTrailer(d.trailer)
                     lastError = null
                     break
                 } catch (e: CancellationException) {

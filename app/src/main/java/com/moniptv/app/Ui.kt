@@ -56,6 +56,16 @@ fun Activity.logout() {
     finish()
 }
 
+/** Passe sur un autre compte enregistré : listes, guide et accès adultes repartent de zéro. */
+fun Activity.switchAccount(a: Account) {
+    AccountStore.setActive(this, a)
+    Repo.clear()
+    Repo.account = a
+    Parental.unlocked = false
+    startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+    finish()
+}
+
 /** Recharge le compte enregistré si Android a fermé l'appli. Renvoie false s'il n'y en a pas. */
 fun Activity.ensureAccount(): Boolean {
     Favorites.init(this)

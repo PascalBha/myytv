@@ -2,9 +2,12 @@
 
     <ImageView android:id="@+id/backdrop" android:layout_width="match_parent" android:layout_height="match_parent" android:alpha="0.6" android:contentDescription="@null" android:scaleType="centerCrop"/>
 
-    <View android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/detail_scrim_h"/>
+    <!-- Bande-annonce (YouTube) en fond, sans le son au départ -->
+    <WebView android:id="@+id/trailerWeb" android:layout_width="match_parent" android:layout_height="match_parent" android:focusable="false" android:focusableInTouchMode="false" android:visibility="invisible"/>
 
-    <View android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/tile_scrim"/>
+    <View android:id="@+id/scrimH" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/detail_scrim_h"/>
+
+    <View android:id="@+id/scrimV" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/tile_scrim"/>
 
     <androidx.core.widget.NestedScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
 
@@ -44,6 +47,13 @@
                             <TextView android:id="@+id/playText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:fontFamily="sans-serif-medium" android:text="@string/play" android:textColor="@color/on_accent" android:textSize="17sp"/>
                         </LinearLayout>
 
+                        <LinearLayout android:id="@+id/btnTrailer" android:layout_width="wrap_content" android:layout_height="54dp" android:layout_marginStart="12dp" android:background="@drawable/chip_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="18dp" android:paddingEnd="20dp" android:visibility="gone">
+
+                            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:duplicateParentState="true" android:src="@drawable/ic_trailer" android:tint="@color/text"/>
+
+                            <TextView android:id="@+id/trailerText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:duplicateParentState="true" android:fontFamily="sans-serif-medium" android:text="Bande-annonce avec le son" android:textColor="@color/text" android:textSize="15sp"/>
+                        </LinearLayout>
+
                         <LinearLayout android:id="@+id/btnFav" android:layout_width="wrap_content" android:layout_height="54dp" android:layout_marginStart="12dp" android:background="@drawable/chip_bg" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="18dp" android:paddingEnd="20dp">
 
                             <ImageView android:id="@+id/favIcon" android:layout_width="22dp" android:layout_height="22dp" android:contentDescription="@null" android:src="@drawable/ic_star"/>
@@ -67,4 +77,10 @@
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <!-- bulle en haut à droite : bande-annonce en cours, son coupé ou activé -->
+    <!-- plein écran : rappel des touches -->
+    <TextView android:id="@+id/trailerHint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="24dp" android:background="@drawable/bubble_small" android:paddingStart="16dp" android:paddingTop="6dp" android:paddingEnd="16dp" android:paddingBottom="6dp" android:text="OK : pause / lecture  ·  Gauche / droite : 10 s  ·  Retour : revenir à la fiche" android:textColor="@color/text" android:textSize="13sp" android:visibility="gone"/>
+
+    <TextView android:id="@+id/trailerBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="top|end" android:layout_margin="@dimen/screen_pad" android:background="@drawable/bubble_small" android:fontFamily="sans-serif-medium" android:paddingStart="14dp" android:paddingTop="6dp" android:paddingEnd="14dp" android:paddingBottom="6dp" android:text="Bande-annonce · son coupé" android:textColor="@color/text" android:textSize="13sp" android:visibility="gone"/>
 </FrameLayout>

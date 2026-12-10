@@ -1,0 +1,7 @@
+My TV 6.2 - réglages par rubrique, bandes-annonces, plusieurs comptes
+
+Sur GitHub, dépôt « mytv » : Add file > Upload files, puis glissez le CONTENU
+de ce dossier (LISEZMOI.md et le dossier app), pas le dossier lui-même.
+Commit changes : la compilation démarre (onglet Actions), environ 5 minutes.
+Installation : Downloader, même code que d'habitude. My TV 6.2 s'installe
+par-dessus la 6.1, votre compte et vos favoris sont gardés.

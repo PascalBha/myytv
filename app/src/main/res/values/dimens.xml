@@ -11,4 +11,5 @@
     <dimen name="detail_poster_h">180dp</dimen>
     <dimen name="episode_w">180dp</dimen>
     <dimen name="episode_h">101dp</dimen>
+    <dimen name="settings_cats_w">180dp</dimen>
 </resources>

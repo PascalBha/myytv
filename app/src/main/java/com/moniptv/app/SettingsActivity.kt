@@ -36,7 +36,10 @@ class SettingsActivity : AppCompatActivity() {
             setOnClickListener { finish() }
         }
         build()
-        list.getChildAt(1)?.requestFocus()
+        // première rubrique (télé) ou premier réglage (téléphone)
+        val cats = findViewById<LinearLayout>(R.id.settingsCats)
+        if (cats.childCount > 0) cats.getChildAt(0).requestFocus()
+        else findViewById<LinearLayout>(R.id.settingsList).getChildAt(1)?.requestFocus()
     }
 
     private fun build() {
@@ -79,6 +82,12 @@ class SettingsActivity : AppCompatActivity() {
             val values = listOf(0, 1080, 720, 480)
             choose("Qualité vidéo maximale", values.map { qualityLabel(it) }, values.indexOf(AppSettings.maxQuality).coerceAtLeast(0)) { i ->
                 AppSettings.maxQuality = values[i]; refresh()
+            }
+        }
+        row("Bandes-annonces", "Sur la fiche d'un film ou d'une série, si le serveur en fournit une",
+            value = { AppSettings.trailerModes[AppSettings.trailerMode.coerceIn(0, 2)] }) { refresh ->
+            choose("Bandes-annonces", AppSettings.trailerModes, AppSettings.trailerMode.coerceIn(0, 2)) { i ->
+                AppSettings.trailerMode = i; refresh()
             }
         }
         row("Format des chaînes en direct", "Si des chaînes restent en écran noir, essayez l'autre format",
@@ -211,7 +220,15 @@ class SettingsActivity : AppCompatActivity() {
             value = { lastSpeed }) { refresh -> runSpeedTest(refresh) }
 
         header("COMPTE")
-        row("Se déconnecter", "Supprime le compte, les favoris et l'historique de cet appareil", value = { "" }) { _ ->
+        row("Comptes", "Changer de compte, ajouter un deuxième compte ou en supprimer un",
+            value = {
+                val n = AccountStore.all(this).size
+                (Repo.account?.label ?: "") + if (n > 1) "  ·  $n comptes" else ""
+            }) { refresh -> accountsMenu(refresh) }
+        row("Ajouter un compte", "Serveur, identifiant et mot de passe d'un autre abonnement (ou lien M3U)", value = { "" }) { _ ->
+            startActivity(android.content.Intent(this, LoginActivity::class.java).putExtra(LoginActivity.EXTRA_ADD, true))
+        }
+        row("Se déconnecter", "Supprime tous les comptes, les favoris et l'historique de cet appareil", value = { "" }) { _ ->
             AlertDialog.Builder(this)
                 .setTitle(R.string.logout)
                 .setMessage(R.string.logout_confirm)
@@ -223,10 +240,63 @@ class SettingsActivity : AppCompatActivity() {
 
     // ------------------------------------------------------------------ construction des lignes
 
+    /** Télé : une rubrique = une bulle à gauche + un bloc de réglages à droite. */
+    private val sections = mutableListOf<Pair<String, LinearLayout>>()
+    private val sectionDescs = mapOf(
+        "PROFIL" to "Le nom affiché dans l'appli",
+        "LECTURE" to "Son, sous-titres, qualité et affichage pendant la lecture",
+        "CONTRÔLE PARENTAL" to "Code à 4 chiffres pour les catégories adultes",
+        "HISTORIQUE DE VISIONNAGE" to "Ce que vous avez regardé",
+        "MISE À JOUR DES LISTES" to "Chaînes, films et séries du serveur",
+        "HEURE ET GUIDE TV" to "Heure de l'appareil et décalage du programme TV",
+        "RÉSEAU" to "Connexion et test de débit",
+        "COMPTE" to "Identifiants de cet appareil",
+    )
+
+    private fun showSection(i: Int) {
+        sections.forEachIndexed { k, (_, v) -> v.visibility = if (k == i) View.VISIBLE else View.GONE }
+        val (name, _) = sections[i]
+        findViewById<TextView>(R.id.sectionTitle).apply { visibility = View.VISIBLE; text = pretty(name) }
+        findViewById<TextView>(R.id.sectionDesc).apply {
+            val d = sectionDescs[name]
+            visibility = if (d == null) View.GONE else View.VISIBLE
+            text = d.orEmpty()
+        }
+        val cats = findViewById<LinearLayout>(R.id.settingsCats)
+        for (k in 0 until cats.childCount) cats.getChildAt(k).isSelected = k == i
+    }
+
+    private fun pretty(s: String) = s.lowercase(Locale.FRANCE).replaceFirstChar { it.titlecase(Locale.FRANCE) }
+
     private fun header(text: String) {
-        val v = LayoutInflater.from(this).inflate(R.layout.item_setting_header, list, false) as TextView
-        v.text = text
-        list.addView(v)
+        if (!resources.getBoolean(R.bool.wide)) {
+            // téléphone : liste simple avec titres
+            val v = LayoutInflater.from(this).inflate(R.layout.item_setting_header, list, false) as TextView
+            v.text = text
+            findViewById<LinearLayout>(R.id.settingsList).addView(v)
+            list = findViewById(R.id.settingsList)
+            return
+        }
+        val section = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = if (sections.isEmpty()) View.VISIBLE else View.GONE
+        }
+        findViewById<LinearLayout>(R.id.settingsList).addView(section)
+        list = section
+        val index = sections.size
+        sections += text to section
+        val cats = findViewById<LinearLayout>(R.id.settingsCats)
+        findViewById<View>(R.id.settingsCatsScroll).visibility = View.VISIBLE
+        val bubble = LayoutInflater.from(this).inflate(R.layout.item_chip, cats, false)
+        bubble.findViewById<TextView>(R.id.title).text = pretty(text)
+        val dp = resources.displayMetrics.density
+        bubble.layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (38 * dp).toInt()).apply {
+            bottomMargin = (9 * dp).toInt()
+        }
+        bubble.setOnFocusChangeListener { _, has -> if (has) showSection(index) }
+        bubble.setOnClickListener { showSection(index); section.getChildAt(0)?.requestFocus() }
+        cats.addView(bubble)
+        if (index == 0) showSection(0)
     }
 
     private fun row(title: String, hint: String?, value: () -> String, onClick: (refresh: () -> Unit) -> Unit) {
@@ -375,6 +445,49 @@ class SettingsActivity : AppCompatActivity() {
                 refresh()
             }
         }
+    }
+
+    /** Liste des comptes : utiliser, supprimer, ou en ajouter un. */
+    private fun accountsMenu(refresh: () -> Unit) {
+        val accounts = AccountStore.all(this)
+        val labels = accounts.map { a ->
+            val name = if (a.isXtream) "${a.user}  —  ${a.server.removePrefix("http://").removePrefix("https://")}" else "Playlist M3U"
+            name + if (AccountStore.isActive(this, a)) "   (actif)" else ""
+        } + "+  Ajouter un compte"
+        AlertDialog.Builder(this)
+            .setTitle("Comptes")
+            .setItems(labels.toTypedArray()) { _, which ->
+                val a = accounts.getOrNull(which)
+                if (a == null) {
+                    startActivity(android.content.Intent(this, LoginActivity::class.java).putExtra(LoginActivity.EXTRA_ADD, true))
+                    return@setItems
+                }
+                val active = AccountStore.isActive(this, a)
+                val opts = if (active) arrayOf("Supprimer ce compte") else arrayOf("Utiliser ce compte", "Supprimer ce compte")
+                AlertDialog.Builder(this)
+                    .setTitle(a.label)
+                    .setItems(opts) { _, w ->
+                        if (opts[w] == "Utiliser ce compte") {
+                            toast("Compte « ${a.label} »")
+                            switchAccount(a)
+                        } else {
+                            AlertDialog.Builder(this)
+                                .setMessage("Supprimer le compte « ${a.label} » de cet appareil ?")
+                                .setPositiveButton("Supprimer") { _, _ ->
+                                    val next = AccountStore.remove(this, a)
+                                    when {
+                                        !active -> { toast("Compte supprimé"); refresh() }
+                                        next != null -> { toast("Compte supprimé"); switchAccount(next) }
+                                        else -> logout()
+                                    }
+                                }
+                                .setNegativeButton(R.string.no, null)
+                                .show()
+                        }
+                    }
+                    .show()
+            }
+            .show()
     }
 
     private fun runSpeedTest(refresh: () -> Unit) {
