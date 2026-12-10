@@ -160,6 +160,11 @@ class PlayerActivity : AppCompatActivity() {
         applySettings()
         // La roue crantée de la barre de lecture ouvre notre menu (langue audio, sous-titres, qualité)
         playerView.findViewById<View>(androidx.media3.ui.R.id.exo_settings)?.setOnClickListener { openPlayerMenu() }
+        // Bouton Pause / Lecture à l'écran : on gère nous-mêmes pour qu'il réponde à coup sûr
+        playerView.findViewById<View>(androidx.media3.ui.R.id.exo_play_pause)?.setOnClickListener {
+            togglePlayPause()
+            playerView.showController()
+        }
 
         // Retour : 1er appui = masque la barre de lecture, appui suivant = quitte le lecteur
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -218,6 +223,22 @@ class PlayerActivity : AppCompatActivity() {
     // ------------------------------------------------------------------ roue crantée
 
     /** Menu de lecture : bouton Menu de la télécommande, ou roue crantée de la barre de lecture. */
+    /** Pause si la vidéo tourne, sinon reprise (relance aussi un flux arrêté ou terminé). */
+    private fun togglePlayPause() {
+        val p = player ?: return
+        if (p.isPlaying || (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING)) p.pause() else resumePlayback()
+    }
+
+    private fun resumePlayback() {
+        val p = player ?: return
+        when (p.playbackState) {
+            Player.STATE_IDLE -> p.prepare()
+            Player.STATE_ENDED -> p.seekToDefaultPosition()
+            else -> Unit
+        }
+        p.play()
+    }
+
     /** Pas du curseur de la barre de progression (flèches gauche / droite). */
     private val stepMs = 10_000L
 
@@ -580,6 +601,21 @@ class PlayerActivity : AppCompatActivity() {
         if (event.keyCode == KeyEvent.KEYCODE_MENU) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) openPlayerMenu()
             return true
+        }
+        // Touche Lecture / Pause de la télécommande (et touches Lecture, Pause séparées)
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
+            KeyEvent.KEYCODE_HEADSETHOOK, KeyEvent.KEYCODE_SPACE -> {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    when (event.keyCode) {
+                        KeyEvent.KEYCODE_MEDIA_PLAY -> resumePlayback()
+                        KeyEvent.KEYCODE_MEDIA_PAUSE -> player?.pause()
+                        else -> togglePlayPause()
+                    }
+                    playerView.showController()
+                }
+                return true
+            }
         }
         // Touches avance / retour rapide de la télécommande : saut de 10, 20 ou 30 s, et la barre s'affiche
         if (event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || event.keyCode == KeyEvent.KEYCODE_MEDIA_REWIND) {
