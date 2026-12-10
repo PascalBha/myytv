@@ -56,16 +56,6 @@ fun Activity.logout() {
     finish()
 }
 
-/** Passe sur un autre compte enregistré : listes, guide et accès adultes repartent de zéro. */
-fun Activity.switchAccount(a: Account) {
-    AccountStore.setActive(this, a)
-    Repo.clear()
-    Repo.account = a
-    Parental.unlocked = false
-    startActivity(Intent(this, HomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-    finish()
-}
-
 /** Recharge le compte enregistré si Android a fermé l'appli. Renvoie false s'il n'y en a pas. */
 fun Activity.ensureAccount(): Boolean {
     Favorites.init(this)
@@ -86,8 +76,12 @@ fun Activity.ensureAccount(): Boolean {
 
 /** Ajoute le fond animé (tableaux en mouvement) derrière l'écran. */
 fun Activity.installLivingBackground() {
-    // TTV : fond simple en dégradé bleu (drawable/bg_app), plus de photos animées
-    window.setBackgroundDrawableResource(R.drawable.bg_app)
+    val content = findViewById<ViewGroup>(android.R.id.content)
+    if (content.getChildAt(0) is LivingBackground) return
+    content.addView(
+        LivingBackground(this), 0,
+        ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
+    )
 }
 
 /** Fenêtre pour modifier le pseudo affiché en haut de l'accueil. */

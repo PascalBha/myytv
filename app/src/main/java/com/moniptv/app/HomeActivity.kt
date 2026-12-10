@@ -50,13 +50,6 @@ class HomeActivity : AppCompatActivity() {
         setupTile(R.id.tileLive, Kind.LIVE, R.drawable.tile_live, Photos.tileLive, R.string.live_sub)
         setupTile(R.id.tileMovies, Kind.MOVIE, R.drawable.tile_movies, Photos.tileMovies, R.string.movies_sub)
         setupTile(R.id.tileSeries, Kind.SERIES, R.drawable.tile_series, Photos.tileSeries, R.string.series_sub)
-        // TTV : bande Favoris (Direct / Films / Séries à l'intérieur)
-        findViewById<View>(R.id.tileFav).apply {
-            focusZoom(1.02f)
-            setOnClickListener {
-                startActivity(Intent(this@HomeActivity, MainActivity::class.java).putExtra(MainActivity.EXTRA_FAVORITES, true))
-            }
-        }
 
         findViewById<View>(R.id.accountChip).apply {
             focusZoom(1.04f)
@@ -128,11 +121,13 @@ class HomeActivity : AppCompatActivity() {
 
     private fun setupTile(id: Int, kind: Kind, bg: Int, photo: String, sub: Int) {
         val tile = findViewById<View>(id)
-        // TTV : carte unie (bleu, crème à la sélection), sans photo
+        tile.setBackgroundResource(bg)
+        tile.clipToOutline = true
+        tile.findViewById<ImageView>(R.id.tileArt).load(photo) { crossfade(true) }
         tile.findViewById<ImageView>(R.id.tileIcon).setImageResource(kind.icon())
         tile.findViewById<TextView>(R.id.tileTitle).text = kind.label
         tile.findViewById<TextView>(R.id.tileSub).setText(sub)
-        tile.focusZoom(1.04f)
+        tile.focusZoom(1.05f)
         tile.setOnClickListener {
             startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_KIND, kind.name))
         }
@@ -243,15 +238,6 @@ class HomeActivity : AppCompatActivity() {
 
     private fun refreshFavorites() {
         val all = Favorites.all()
-        // TTV : résumé dans la bande Favoris
-        run {
-            fun isSeries(e: Entry) = e.kind == Kind.SERIES || e.url?.contains("/series/") == true
-            val live = all.count { it.kind == Kind.LIVE }
-            val series = all.count { isSeries(it) }
-            val movies = all.size - live - series
-            findViewById<TextView>(R.id.favSummary).text = if (all.isEmpty()) "Aucun favori pour l'instant"
-            else "$live chaîne(s)  ·  $movies film(s)  ·  $series série(s)"
-        }
         val home = Favorites.homeEntries()
         favAdapter.submit(home, all.size)
         favEmpty.visibility = if (all.isEmpty()) View.VISIBLE else View.GONE

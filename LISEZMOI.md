@@ -1,41 +1,3 @@
-# TTV
-
-## TTV 1.4 — plusieurs comptes
-- Réglages › Compte › Ajouter un compte : un deuxième (troisième…) abonnement, Xtream ou M3U.
-- Réglages › Compte › Comptes : liste des comptes, « Utiliser ce compte » pour passer de l'un à l'autre, « Supprimer ce compte ».
-- Se déconnecter : efface tous les comptes.
-
-## TTV 1.3 — bandes-annonces
-- Fiche d'un film ou d'une série : si le serveur fournit une bande-annonce (YouTube), elle démarre en fond au bout de 2 s, sans le son (bulle « Bande-annonce · son coupé »). Bouton « Bande-annonce avec le son ».
-- Elle s'arrête et libère la mémoire dès qu'on lance la lecture ou qu'on quitte la fiche ; reprend au retour.
-- Réglages › Lecture › Bandes-annonces : Automatique (sans le son) / Seulement avec le bouton / Désactivées.
-- Bande-annonce indisponible ou bloquée par YouTube : le bouton disparaît, la fiche reste normale.
-
-## TTV 1.2
-- Direct : catégories en bulles en colonne à gauche, chaînes en petites vignettes horizontales (4 par ligne, numéro et REPLAY en bulles), aperçu vidéo et infos de la chaîne à droite.
-- Accueil : bande « Favoris » sous Direct, Films, Séries (résumé : chaînes, films, séries).
-- Favoris : Direct / Films / Séries en bulles à gauche ; Direct = vignettes + aperçu, Films et Séries = jaquettes. Maintenir OK : retirer.
-- Réglages : rubriques en bulles à gauche (Profil, Lecture, Contrôle parental, Historique, Mise à jour des listes, Heure et guide TV, Réseau, Compte), réglages de la rubrique à droite, en bulles.
-
-## TTV 1.1 — direct : écran noir / chargement sans fin
-- Chaînes en direct lues d'abord en HLS (.m3u8), plus fiable avec le lecteur Android, puis en TS si besoin (Réglages › Format des chaînes en direct pour inverser).
-- Si l'image ne démarre pas en 12 s, passage immédiat à l'autre format au lieu de recharger le même.
-- Lecture des flux TS plus tolérante (images clés mal signalées par certains fournisseurs = écran noir avant).
-- Aperçu : même ordre de formats, et abandon propre au bout de 8 s sans image (le logo reste).
-
-## TTV 1.0 — nouvelle interface
-- Couleurs : bleu #1D3C45 et crème #FFF1E1, fond en dégradé bleu.
-- Nouveau logo TTV (icône, bandeau Fire TV).
-- Connexion simplifiée : logo, identifiants, « Se connecter ».
-- Accueil : 3 grandes cartes portrait Direct / Films / Séries, barre de recherche en pilule, heure, réglages, marche / arrêt (pas de favoris sur l'accueil).
-- Catégories en pastilles horizontales sous la recherche.
-- Direct : liste verticale sur toute la largeur + petit aperçu en bas à droite.
-- Films / Séries : jaquettes à angles droits, 7 par ligne.
-- Réglages sur deux colonnes.
-
-Deuxième version, basée sur My TV 6.0 (identifiant Android com.moniptv.ttv : s'installe à côté de My TV).
-Lien de téléchargement : https://github.com/<compte>/<depot>/releases/latest/download/TTV.apk
-
 # My TV — lecteur IPTV pour Android, Android TV et Fire TV
 
 Un lecteur IPTV simple, dans l'esprit d'Airo TV : vous entrez **vos** identifiants
@@ -50,6 +12,12 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
 - **Favoris** : dans une liste, maintenir OK (ou appui long) sur une chaîne, un film, une
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
+
+## Nouveautés 6.1 — direct : écran noir / chargement sans fin
+- Chaînes en direct lues d'abord en HLS (.m3u8), plus fiable avec le lecteur Android, puis en TS si besoin (Réglages › Format des chaînes en direct pour inverser).
+- Si l'image ne démarre pas en 12 s, passage immédiat à l'autre format au lieu de recharger le même.
+- Lecture des flux TS plus tolérante (images clés mal signalées par certains fournisseurs = écran noir avant).
+- Aperçu : même ordre de formats, et abandon propre au bout de 8 s sans image (le logo reste).
 
 ## Nouveautés 6.0 — serveur lent ou injoignable
 - Chaque demande au serveur est essayée 3 fois (attente 2 s puis 4 s) avant d'abandonner ; délai de connexion 12 s.
