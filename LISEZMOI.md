@@ -13,6 +13,12 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 6.1 — direct : écran noir / chargement sans fin
+- Chaînes en direct lues d'abord en HLS (.m3u8), plus fiable avec le lecteur Android, puis en TS si besoin (Réglages › Format des chaînes en direct pour inverser).
+- Si l'image ne démarre pas en 12 s, passage immédiat à l'autre format au lieu de recharger le même.
+- Lecture des flux TS plus tolérante (images clés mal signalées par certains fournisseurs = écran noir avant).
+- Aperçu : même ordre de formats, et abandon propre au bout de 8 s sans image (le logo reste).
+
 ## Nouveautés 6.0 — serveur lent ou injoignable
 - Chaque demande au serveur est essayée 3 fois (attente 2 s puis 4 s) avant d'abandonner ; délai de connexion 12 s.
 - Copie de secours : les dernières listes et fiches reçues sont enregistrées sur l'appareil. Si le serveur ne répond pas, l'appli les affiche (message « dernière liste enregistrée ») au lieu d'un écran vide.

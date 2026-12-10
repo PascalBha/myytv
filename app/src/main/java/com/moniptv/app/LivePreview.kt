@@ -52,6 +52,7 @@ class LivePreview(
         if (current?.id == e.id && player?.isPlaying == true) return
         pending?.let { handler.removeCallbacks(it) }
         // coupe tout de suite le flux précédent (une seule connexion à la fois), sans détruire le lecteur
+        handler.removeCallbacks(startTimeout)
         player?.stop()
         current = e
         showCover()
@@ -87,14 +88,7 @@ class LivePreview(
 
     private fun startPreview(e: Entry) {
         val url = e.url ?: return
-        attempts = buildList {
-            add(url to null)
-            when {
-                url.endsWith(".ts") -> add(url.removeSuffix(".ts") + ".m3u8" to MimeTypes.APPLICATION_M3U8)
-                url.endsWith(".m3u8") -> add(url.removeSuffix(".m3u8") + ".ts" to null)
-                else -> add(url to MimeTypes.APPLICATION_M3U8)
-            }
-        }
+        attempts = StreamFormats.attempts(url, live = true)
         attempt = 0
         spinner.visibility = View.VISIBLE
         lastOpenAt = android.os.SystemClock.uptimeMillis()
@@ -111,7 +105,7 @@ class LivePreview(
             .build()
         val p = ExoPlayer.Builder(context, DefaultRenderersFactory(context).setEnableDecoderFallback(true))
             .setLoadControl(loadControl)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(context, http)))
+            .setMediaSourceFactory(StreamFormats.mediaSourceFactory(context, DefaultDataSource.Factory(context, http)))
             .build()
         // Aperçu en basse définition : moins de débit, démarrage plus rapide
         p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
@@ -120,6 +114,7 @@ class LivePreview(
         p.volume = AppSettings.previewVolume
         p.addListener(object : Player.Listener {
             override fun onRenderedFirstFrame() {
+                handler.removeCallbacks(startTimeout)
                 cover.visibility = View.GONE
                 spinner.visibility = View.GONE
             }
@@ -129,6 +124,7 @@ class LivePreview(
             }
 
             override fun onPlayerError(error: PlaybackException) {
+                handler.removeCallbacks(startTimeout)
                 if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) {
                     p.seekToDefaultPosition(); p.prepare(); return
                 }
@@ -152,7 +148,19 @@ class LivePreview(
         load(p)
     }
 
+    /** Pas d'image au bout de 8 s : on essaie l'autre format, puis on abandonne (logo). */
+    private val startTimeout = Runnable {
+        val p = player ?: return@Runnable
+        if (attempt + 1 < attempts.size) {
+            attempt++; load(p)
+        } else {
+            p.stop(); showCover()
+        }
+    }
+
     private fun load(p: ExoPlayer) {
+        handler.removeCallbacks(startTimeout)
+        handler.postDelayed(startTimeout, 8_000)
         val (u, mime) = attempts[attempt]
         val b = MediaItem.Builder().setUri(u)
             .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(5_000).build())
@@ -164,6 +172,7 @@ class LivePreview(
     }
 
     private fun stopPlayer() {
+        handler.removeCallbacks(startTimeout)
         player?.let {
             view.player = null
             it.stop()

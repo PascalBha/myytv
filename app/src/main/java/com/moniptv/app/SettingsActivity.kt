@@ -81,6 +81,13 @@ class SettingsActivity : AppCompatActivity() {
                 AppSettings.maxQuality = values[i]; refresh()
             }
         }
+        row("Format des chaînes en direct", "Si des chaînes restent en écran noir, essayez l'autre format",
+            value = { if (AppSettings.liveFormat == 0) "HLS d'abord (conseillé)" else "TS d'abord" }) { refresh ->
+            val labels = listOf("HLS d'abord (conseillé)", "TS d'abord")
+            choose("Format des chaînes en direct", labels, AppSettings.liveFormat.coerceIn(0, 1)) { i ->
+                AppSettings.liveFormat = i; refresh()
+            }
+        }
         row("Afficher l'heure pendant la lecture", "Direct, films et séries : en haut à gauche, avec la barre de lecture",
             value = { if (AppSettings.showClock) "Oui" else "Non" }) { refresh ->
             AppSettings.showClock = !AppSettings.showClock; refresh()

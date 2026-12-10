@@ -66,6 +66,11 @@ object AppSettings {
         get() = p.getInt("saut_secondes", 10)
         set(v) = p.edit().putInt("saut_secondes", v).apply()
 
+    /** Chaînes en direct : 0 = HLS (.m3u8) d'abord puis TS, 1 = TS (.ts) d'abord puis HLS. */
+    var liveFormat: Int
+        get() = p.getInt("format_direct", 0)
+        set(v) = p.edit().putInt("format_direct", v).apply()
+
     /** Afficher l'heure en haut à gauche avec la barre de lecture. */
     var showClock: Boolean
         get() = p.getBoolean("afficher_heure", true)

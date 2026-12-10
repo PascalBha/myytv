@@ -75,7 +75,19 @@ class PlayerActivity : AppCompatActivity() {
     private var resumeAt = 0L
     private val reconnect = Runnable { start() }
     /** Si l'image reste figée en chargement trop longtemps, on relance le flux. */
-    private val stallWatchdog = Runnable { recover("chargement bloqué") }
+    /**
+     * Chargement bloqué : si l'image n'a encore jamais démarré, on passe tout de suite à l'autre
+     * format (HLS ↔ TS) au lieu de recharger le même ; sinon on reconnecte.
+     */
+    private val stallWatchdog: Runnable = Runnable {
+        if (!started && attempt + 1 < attempts.size) {
+            attempt++
+            start()
+            playerView.postDelayed(stallWatchdog, 12_000)
+        } else {
+            recover("chargement bloqué")
+        }
+    }
 
     private val hideOverlay = Runnable { overlay.visibility = View.GONE }
 
@@ -122,7 +134,7 @@ class PlayerActivity : AppCompatActivity() {
 
         player = ExoPlayer.Builder(this, renderers)
             .setLoadControl(loadControl)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(dataSource))
+            .setMediaSourceFactory(StreamFormats.mediaSourceFactory(this, dataSource))
             .build()
             .also { p ->
                 playerView.player = withSeekStep(p)
@@ -139,7 +151,7 @@ class PlayerActivity : AppCompatActivity() {
                             Player.STATE_BUFFERING -> {
                                 playerView.removeCallbacks(stallWatchdog)
                                 // 1er démarrage : on laisse le temps au serveur ; coupure en cours de lecture : 10 s
-                                playerView.postDelayed(stallWatchdog, if (started) 10_000 else 25_000)
+                                playerView.postDelayed(stallWatchdog, if (started) 10_000 else 12_000)
                             }
                             Player.STATE_ENDED -> {
                                 // Un direct ne « finit » jamais : le serveur a coupé, on reconnecte
@@ -511,15 +523,8 @@ class PlayerActivity : AppCompatActivity() {
         val url = e.url ?: return
         WatchHistory.record(this, e)
 
-        attempts = buildList {
-            add(url to null)
-            when {
-                url.endsWith(".ts") -> add(url.removeSuffix(".ts") + ".m3u8" to MimeTypes.APPLICATION_M3U8)
-                url.endsWith(".m3u8") -> add(url.removeSuffix(".m3u8") + ".ts" to null)
-                else -> add(url to MimeTypes.APPLICATION_M3U8) // lien sans extension : peut-être du HLS
-            }
-            e.altUrls.forEach { add(it to null) }  // replay : autre forme d'adresse
-        }
+        val isLive = e.kind == Kind.LIVE && !e.id.startsWith("replay-")
+        attempts = StreamFormats.attempts(url, isLive) + e.altUrls.map { it to null }  // replay : autre forme d'adresse
         attempt = 0
         retries = 0
         started = false
@@ -530,6 +535,7 @@ class PlayerActivity : AppCompatActivity() {
         showOverlay()
         showTopInfo(playerView.isControllerFullyVisible)
         start()
+        playerView.postDelayed(stallWatchdog, 12_000)
     }
 
     private fun start() {
