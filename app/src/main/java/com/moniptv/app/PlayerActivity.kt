@@ -265,8 +265,40 @@ class PlayerActivity : AppCompatActivity() {
         return if (fresh) seekSteps[(seekStreak + 1).coerceAtMost(seekSteps.size - 1)] else seekSteps[0]
     }
 
-    /** Le lecteur vu par la barre de lecture : avance / retour qui grandissent (10, 20, 30 s). */
+    /** Saut des boutons ⏮ / ⏭ : 5 minutes. */
+    private val bigJumpMs = 5 * 60_000L
+
+    /**
+     * Le lecteur vu par la barre de lecture : avance / retour qui grandissent (10, 20, 30 s),
+     * et boutons ⏮ / ⏭ qui reculent / avancent de 5 minutes (films, séries, replay).
+     */
     private fun withSeekStep(p: ExoPlayer): Player = object : ForwardingPlayer(p) {
+        private fun canBigJump() = isCurrentMediaItemSeekable && !isCurrentMediaItemLive
+
+        override fun getAvailableCommands(): Player.Commands {
+            val c = super.getAvailableCommands()
+            if (!canBigJump()) return c
+            return c.buildUpon()
+                .add(Player.COMMAND_SEEK_TO_NEXT).add(Player.COMMAND_SEEK_TO_PREVIOUS)
+                .build()
+        }
+
+        override fun isCommandAvailable(command: Int): Boolean =
+            if ((command == Player.COMMAND_SEEK_TO_NEXT || command == Player.COMMAND_SEEK_TO_PREVIOUS) && canBigJump()) true
+            else super.isCommandAvailable(command)
+
+        override fun seekToNext() {
+            if (!canBigJump()) return super.seekToNext()
+            val d = duration
+            val t = currentPosition + bigJumpMs
+            seekTo(if (d != C.TIME_UNSET && d > 0) t.coerceAtMost((d - 1000L).coerceAtLeast(0L)) else t)
+        }
+
+        override fun seekToPrevious() {
+            if (!canBigJump()) return super.seekToPrevious()
+            seekTo((currentPosition - bigJumpMs).coerceAtLeast(0L))
+        }
+
         override fun getSeekBackIncrement(): Long = upcomingJump(-1)
         override fun getSeekForwardIncrement(): Long = upcomingJump(1)
         override fun seekBack() = seekTo((currentPosition - nextJump(-1)).coerceAtLeast(0L))
@@ -616,6 +648,17 @@ class PlayerActivity : AppCompatActivity() {
                 }
                 return true
             }
+        }
+        // Touches ⏭ / ⏮ (piste suivante / précédente) : 5 minutes en avant / en arrière
+        if (event.keyCode == KeyEvent.KEYCODE_MEDIA_NEXT || event.keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                val vp = playerView.player
+                if (vp != null && vp.isCurrentMediaItemSeekable && !vp.isCurrentMediaItemLive) {
+                    if (event.keyCode == KeyEvent.KEYCODE_MEDIA_NEXT) vp.seekToNext() else vp.seekToPrevious()
+                }
+                playerView.showController()
+            }
+            return true
         }
         // Touches avance / retour rapide de la télécommande : saut de 10, 20 ou 30 s, et la barre s'affiche
         if (event.keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || event.keyCode == KeyEvent.KEYCODE_MEDIA_REWIND) {

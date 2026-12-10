@@ -17,6 +17,8 @@
         app:scrubber_enabled_size="16dp"
         app:show_buffering="always"
         app:show_fastforward_button="true"
+        app:show_next_button="true"
+        app:show_previous_button="true"
         app:show_rewind_button="true"
         app:show_subtitle_button="false"
         app:unplayed_color="#33FFFFFF" />

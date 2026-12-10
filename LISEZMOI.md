@@ -13,6 +13,9 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 5.8
+- Boutons ⏮ / ⏭ de la barre de lecture (et touches précédent / suivant d'une télécommande qui les a) : recul / avance de 5 minutes dans les films, séries et replay.
+
 ## Nouveautés 5.7
 - Touche Lecture / Pause (⏯) de la télécommande : met en pause et relance la lecture à coup sûr (direct, films, séries, replay), et affiche la barre de lecture. Le bouton Pause / Lecture à l'écran fait pareil.
 
