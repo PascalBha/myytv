@@ -13,6 +13,10 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 6.3 — tuile Fire TV pleine
+- Icône plein cadre (fond gris uni jusqu'au bord, télé et « My TV ») : la Fire TV prend l'icône
+  pour la tuile des applis installées hors Appstore et remplit les côtés avec la couleur du bord.
+
 ## Nouveautés 6.2 — réglages par rubrique, bandes-annonces, plusieurs comptes
 - Réglages (télé) : rubriques en bulles à gauche (Profil, Lecture, Contrôle parental, Historique,
   Mise à jour des listes, Heure et guide TV, Réseau, Compte), réglages de la rubrique à droite.
