@@ -13,12 +13,12 @@ object Repo {
     private val loadedAt = HashMap<Kind, Long>()
 
     /** Au-delà de ce délai, les listes sont redemandées au serveur (nouveautés). */
-    const val MAX_AGE_MS = 20 * 60 * 1000L
+    const val MAX_AGE_MS = 60 * 60 * 1000L
 
     /** Heure de la dernière mise à jour des listes (0 = jamais). */
     val lastUpdate: Long get() = loadedAt.values.maxOrNull() ?: 0L
 
-    /** Une des listes déjà chargées date de plus de 20 minutes. */
+    /** Une des listes déjà chargées date de plus d'1 heure. */
     fun isStale(): Boolean {
         val now = System.currentTimeMillis()
         return loadedAt.values.any { now - it > MAX_AGE_MS }
@@ -44,8 +44,9 @@ object Repo {
 
     suspend fun load(kind: Kind): Pair<List<Category>, List<Entry>> {
         val acc = account ?: throw IOException("aucun compte configuré")
-        val age = System.currentTimeMillis() - (loadedAt[kind] ?: 0L)
-        if (!entries.containsKey(kind) || age > MAX_AGE_MS) {
+        // pas de rechargement automatique ici : les grosses listes (films, séries) ne sont
+        // redemandées qu'au lancement, au retour sur l'accueil après 1 h, ou avec « Actualiser »
+        if (!entries.containsKey(kind)) {
             if (acc.isXtream) {
                 val api = XtreamApi(acc)
                 val cats = api.categories(kind)

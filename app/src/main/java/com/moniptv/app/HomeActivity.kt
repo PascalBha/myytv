@@ -177,7 +177,7 @@ class HomeActivity : AppCompatActivity() {
         // retour à l'accueil : les catégories adultes se reverrouillent
         Parental.unlocked = false
         if (::favAdapter.isInitialized) {
-            // Appli restée ouverte en arrière-plan : on rafraîchit si les listes ont plus de 20 min
+            // Appli restée ouverte en arrière-plan : on rafraîchit si les listes ont plus d'1 h
             if (Repo.isStale()) {
                 Repo.invalidate()
                 Epg.clear()

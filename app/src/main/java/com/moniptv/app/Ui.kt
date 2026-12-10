@@ -62,6 +62,7 @@ fun Activity.ensureAccount(): Boolean {
     AppSettings.init(this)
     WatchHistory.init(this)
     Parental.init(this)
+    Net.init(this)
     if (Repo.account != null) return true
     val saved = AccountStore.load(this)
     if (saved == null) {

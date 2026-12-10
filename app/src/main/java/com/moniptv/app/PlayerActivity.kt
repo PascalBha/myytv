@@ -560,11 +560,18 @@ class PlayerActivity : AppCompatActivity() {
             start()
             return
         }
+        // Refus du serveur (souvent : nombre de connexions de l'abonnement atteint) :
+        // réessayer tout de suite ne sert à rien, on laisse au serveur le temps de libérer la connexion
+        val http = (error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+        if (http != null && http in setOf(401, 403, 405, 429, 456, 458, 509)) {
+            recover("le serveur refuse la connexion (code $http) : connexion de l'abonnement encore occupée", slow = true)
+            return
+        }
         recover(error.errorCodeName)
     }
 
     /** Coupure : on reconnecte tout seul et vite (1 s, 2 s puis toutes les 3 s). */
-    private fun recover(reason: String) {
+    private fun recover(reason: String, slow: Boolean = false) {
         val p = player ?: return
         playerView.removeCallbacks(stallWatchdog)
         playerView.removeCallbacks(reconnect)
@@ -576,9 +583,10 @@ class PlayerActivity : AppCompatActivity() {
         retries++
         val live = Repo.playlist.getOrNull(index)?.kind == Kind.LIVE
         if (!live && p.currentPosition > 0) resumeAt = p.currentPosition
-        errorText.text = "Reconnexion… ($retries/$maxRetries)"
+        val delay = if (slow) 8_000L else (1000L * retries).coerceAtMost(3_000L)
+        errorText.text = if (slow) "Le serveur est occupé (connexion de l'abonnement encore ouverte)\nNouvel essai dans ${delay / 1000} s… ($retries/$maxRetries)"
+        else "Reconnexion… ($retries/$maxRetries)"
         errorText.visibility = View.VISIBLE
-        val delay = (1000L * retries).coerceAtMost(3_000L)
         playerView.postDelayed(reconnect, delay)
     }
 

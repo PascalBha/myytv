@@ -178,7 +178,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         header("MISE À JOUR DES LISTES")
-        row("Actualiser maintenant", "Les listes se mettent à jour à chaque lancement et toutes les 20 min ; OK pour forcer",
+        row("Actualiser maintenant", "Les listes se mettent à jour à chaque lancement et au retour sur l'accueil après 1 h ; OK pour forcer",
             value = { refreshState }) { refresh -> refreshNow(refresh) }
 
         header("HEURE ET GUIDE TV")

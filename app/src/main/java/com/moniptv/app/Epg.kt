@@ -11,7 +11,7 @@ import java.util.Locale
 object Epg {
     private const val TTL_MS = 10 * 60_000L
     private val cache = HashMap<String, Pair<Long, List<Program>>>()
-    private val limiter = Semaphore(4)   // pas plus de 4 requêtes à la fois
+    private val limiter = Semaphore(2)   // pas plus de 4 requêtes à la fois
     private val hours = SimpleDateFormat("HH:mm", Locale.FRANCE)
 
     val available: Boolean get() = Repo.account?.isXtream == true
@@ -23,16 +23,19 @@ object Epg {
         cached(id)?.let { return it }
         val acc = Repo.account
         if (acc == null || !acc.isXtream) return emptyList()
+        var failed = false
         val list = limiter.withPermit {
             cached(id) ?: try {
                 XtreamApi(acc).shortEpg(id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                failed = true
                 emptyList()
             }
         }
-        cache[id] = System.currentTimeMillis() to list
+        // échec (serveur occupé) : on ne le garde qu'1 minute au lieu de 10, pour réessayer ensuite
+        cache[id] = (if (failed) System.currentTimeMillis() - TTL_MS + 60_000L else System.currentTimeMillis()) to list
         return list
     }
 

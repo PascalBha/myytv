@@ -345,10 +345,13 @@ class MainActivity : AppCompatActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                status.text = "Erreur : ${e.message ?: e.javaClass.simpleName}"
+                // serveur injoignable : message clair et nouvel essai automatique dans 15 s
+                status.text = "Le serveur IPTV ne répond pas (${e.message ?: e.javaClass.simpleName}). Nouvel essai dans 15 s…"
+                rvItems.postDelayed({ if (!isFinishing && cats.isEmpty()) load() }, 15_000)
             } finally {
                 loading = false
                 progress.visibility = View.GONE
+                if (Net.lastFromCache) toast("Serveur injoignable : dernière liste enregistrée affichée")
             }
         }
     }
@@ -465,12 +468,28 @@ class MainActivity : AppCompatActivity() {
     private fun requestEpg(e: Entry) {
         if (!epgPending.add(e.id)) return
         lifecycleScope.launch {
+            // on attend que le défilement se calme : si la chaîne n'est plus à l'écran,
+            // on ne demande rien au serveur (sinon des centaines de requêtes en défilant vite)
+            kotlinx.coroutines.delay(450)
+            if (!isLiveOnScreen(e) && focusedLive?.id != e.id) {
+                epgPending.remove(e.id)
+                return@launch
+            }
             Epg.load(e.id)
             epgPending.remove(e.id)
             val i = liveAdapter.indexOfId(e.id)
             if (i >= 0) liveAdapter.notifyItemChanged(i)
             if (focusedLive?.id == e.id) updatePanelEpg(e)
         }
+    }
+
+    private fun isLiveOnScreen(e: Entry): Boolean {
+        val i = liveAdapter.indexOfId(e.id)
+        if (i < 0) return false
+        val lm = rvItems.layoutManager as? LinearLayoutManager ?: return true
+        val first = lm.findFirstVisibleItemPosition()
+        val last = lm.findLastVisibleItemPosition()
+        return first == RecyclerView.NO_POSITION || i in first..last
     }
 
     private fun showLivePanel(pos: Int) {

@@ -102,22 +102,33 @@ class DetailActivity : AppCompatActivity() {
         val acc = Repo.account ?: return
         if (!acc.isXtream) return  // playlist M3U : pas de fiche détaillée sur le serveur
         val progress = findViewById<ProgressBar>(R.id.progress)
+        val status = findViewById<TextView>(R.id.status)
         progress.visibility = View.VISIBLE
         lifecycleScope.launch {
-            try {
-                val api = XtreamApi(acc)
-                val d = if (entry.kind == Kind.SERIES) api.seriesInfo(entry) else api.vodInfo(entry)
-                details = d
-                show(d)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                findViewById<TextView>(R.id.status).apply {
-                    visibility = View.VISIBLE
-                    text = "Infos indisponibles : ${e.message ?: e.javaClass.simpleName}"
+            // serveur occupé : on réessaie tout seul (jusqu'à 3 fois) avant d'afficher une erreur
+            var lastError: Exception? = null
+            for (essai in 1..3) {
+                try {
+                    val api = XtreamApi(acc)
+                    val d = if (entry.kind == Kind.SERIES) api.seriesInfo(entry) else api.vodInfo(entry)
+                    details = d
+                    status.visibility = View.GONE
+                    show(d)
+                    lastError = null
+                    break
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    lastError = e
+                    status.visibility = View.VISIBLE
+                    status.text = "Chargement des infos… (essai $essai/3)"
+                    kotlinx.coroutines.delay(1_500L * essai)
                 }
-            } finally {
-                progress.visibility = View.GONE
+            }
+            progress.visibility = View.GONE
+            lastError?.let { e ->
+                status.visibility = View.VISIBLE
+                status.text = "Infos indisponibles (serveur occupé) : ${e.message ?: e.javaClass.simpleName}." + if (entry.kind == Kind.SERIES) " Revenez sur la série dans un instant." else " Le bouton Lire fonctionne quand même."
             }
         }
     }

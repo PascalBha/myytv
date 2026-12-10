@@ -13,6 +13,19 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 6.0 — serveur lent ou injoignable
+- Chaque demande au serveur est essayée 3 fois (attente 2 s puis 4 s) avant d'abandonner ; délai de connexion 12 s.
+- Copie de secours : les dernières listes et fiches reçues sont enregistrées sur l'appareil. Si le serveur ne répond pas, l'appli les affiche (message « dernière liste enregistrée ») au lieu d'un écran vide.
+- Écran vide avec « Erreur : connect timed out » remplacé par un message clair et un nouvel essai automatique toutes les 15 s.
+
+## Nouveautés 5.9 — stabilité (trop de requêtes au serveur)
+- Cause des « bugs » : en défilant vite dans le Direct, l'appli envoyait au serveur une demande de guide TV par chaîne survolée et ouvrait un flux d'aperçu presque à chaque chaîne. Beaucoup de serveurs IPTV bloquent alors l'abonnement quelques minutes : plus d'aperçu, plus de lecture, fiches de films vides, chargements longs.
+- Guide TV : demandé seulement pour les chaînes encore à l'écran une fois le défilement calmé, 2 demandes à la fois maximum ; un échec est réessayé après 1 min.
+- Aperçu : démarre quand le curseur est posé (0,5 s), au moins 1,2 s entre deux flux ; si le serveur refuse, aperçus en pause 1 min.
+- Lecture : si le serveur refuse (connexion de l'abonnement encore occupée), nouvel essai toutes les 8 s avec un message clair au lieu d'insister chaque seconde.
+- Fiches films / séries : 3 essais automatiques si le serveur ne répond pas.
+- Listes films / séries : plus de rechargement complet à chaque ouverture ; mise à jour au lancement, au retour sur l'accueil après 1 h, ou avec Réglages › Actualiser maintenant.
+
 ## Nouveautés 5.8
 - Boutons ⏮ / ⏭ de la barre de lecture (et touches précédent / suivant d'une télécommande qui les a) : recul / avance de 5 minutes dans les films, séries et replay.
 
