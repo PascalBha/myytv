@@ -1,7 +1,6 @@
-My TV Fire TV 6.8 - retour au lecteur d'avant (sans VLC)
+My TV Fire TV 6.9 - films plus fluides
 
-1. Dépôt « myytv » sur GitHub : Add file > Upload files.
-2. Ouvrez ce dossier, sélectionnez LISEZMOI.md ET le dossier app, glissez-les. Commit changes.
-   (Le fichier VlcPlayerActivity.kt est volontairement vide : il remplace l'ancien, rien à supprimer.)
-3. Onglet Actions : attendez la coche verte.
-4. Downloader, même code : l'installation doit indiquer 6.8.
+1. Dépôt « myytv » : Add file > Upload files.
+2. Glissez LISEZMOI.md ET le dossier app. Commit changes.
+3. Actions : attendez la coche verte.
+4. Downloader, même code : l'installation doit indiquer 6.9.

@@ -13,6 +13,11 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 6.9 — films plus fluides
+- Films et séries plus fluides : réserve de lecture bien plus grande (jusqu'à 2 min d'avance), et après
+  un ralentissement du serveur la lecture attend d'avoir 6 s en réserve avant de repartir (fini le
+  « ça tourne, ça repart, ça retourne »). Reconnexion seulement après 25 s bloquées. Le direct ne change pas.
+
 ## Nouveautés 6.8 — retour au lecteur d'avant
 - Lecteur VLC de secours retiré (il posait problème sur la Fire TV) : retour au lecteur d'avant,
   avec tous ses réglages (HLS puis TS automatique, reconnexion…). L'appli redevient légère.
