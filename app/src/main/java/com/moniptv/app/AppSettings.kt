@@ -79,6 +79,11 @@ object AppSettings {
     val trailerModes = listOf("Automatique (sans le son)", "Seulement avec le bouton", "Désactivées")
 
     /** Afficher l'heure en haut à gauche avec la barre de lecture. */
+    /** Format de l'image : 0 automatique, 1 remplir (zoom), 2 étirer, 3 forcer 16:9, 4 forcer 4:3. */
+    var aspectMode: Int
+        get() = p.getInt("format_image", 0)
+        set(v) = p.edit().putInt("format_image", v).apply()
+
     var showClock: Boolean
         get() = p.getBoolean("afficher_heure", true)
         set(v) = p.edit().putBoolean("afficher_heure", v).apply()

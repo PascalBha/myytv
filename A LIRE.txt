@@ -1,6 +1,7 @@
-My TV Fire TV 7.1 - version d'avant VLC
+My TV Fire TV 7.2 - format de l'image + boutons non coupés
+(contient aussi le retour à la version d'avant VLC)
 
 1. Dépôt « myytv » : Add file > Upload files.
 2. Glissez LISEZMOI.md ET le dossier app. Commit changes.
 3. Actions : attendez la coche verte.
-4. Downloader, même code : l'installation doit indiquer 7.1.
+4. Downloader, même code : l'installation doit indiquer 7.2.

@@ -47,7 +47,7 @@ class DetailActivity : AppCompatActivity() {
         playText = findViewById(R.id.playText)
 
         findViewById<View>(R.id.btnBack).apply {
-            focusZoom(1.08f)
+            focusZoom(1.05f)
             setOnClickListener { finish() }
         }
         findViewById<View>(R.id.btnPlay).apply {

@@ -1,7 +1,11 @@
 package com.moniptv.app
 
 import android.os.Bundle
+import android.view.Gravity
 import android.view.KeyEvent
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.media3.ui.AspectRatioFrameLayout
 import android.view.View
 import android.widget.ProgressBar
 import android.widget.TextView
@@ -163,6 +167,8 @@ class PlayerActivity : AppCompatActivity() {
                 })
             }
         playerView.keepScreenOn = true
+        // format de l'image choisi la dernière fois (une fois la taille de l'écran connue)
+        playerView.post { applyAspect() }
         // pas du curseur de la barre de progression (flèches gauche / droite quand elle est sélectionnée)
         playerView.findViewById<DefaultTimeBar>(androidx.media3.ui.R.id.exo_progress)?.setKeyTimeIncrement(stepMs)
         // Heure (en haut à gauche) et débit (en haut à droite) : affichés avec la barre de lecture
@@ -325,7 +331,7 @@ class PlayerActivity : AppCompatActivity() {
         val e = Repo.playlist.getOrNull(index)
         val canFav = e != null && !e.id.startsWith("replay-")
         val favLabel = if (e != null && Favorites.isFav(e)) "Retirer des favoris" else "Ajouter aux favoris"
-        val items = mutableListOf("Langue audio", "Sous-titres", "Taille des sous-titres", "Qualité vidéo")
+        val items = mutableListOf("Langue audio", "Sous-titres", "Taille des sous-titres", "Qualité vidéo", "Format de l'image")
         if (canFav) items += favLabel
         AlertDialog.Builder(this)
             .setTitle("Options de lecture")
@@ -335,7 +341,8 @@ class PlayerActivity : AppCompatActivity() {
                     1 -> chooseTrack(C.TRACK_TYPE_TEXT)
                     2 -> chooseSubsSize()
                     3 -> chooseTrack(C.TRACK_TYPE_VIDEO)
-                    4 -> if (e != null) {
+                    4 -> chooseAspect()
+                    5 -> if (e != null) {
                         val now = Favorites.toggle(this, e)
                         toast(getString(if (now) R.string.fav_added else R.string.fav_removed))
                         showOverlay()
@@ -343,6 +350,56 @@ class PlayerActivity : AppCompatActivity() {
                 }
             }
             .show()
+    }
+
+    private val aspectLabels = arrayOf(
+        "Automatique (format d'origine)",
+        "Remplir l'écran (zoom, sans bandes noires)",
+        "Étirer sur tout l'écran",
+        "16:9",
+        "4:3",
+    )
+
+    /** Menu « Format de l'image » : le choix est gardé pour les prochaines vidéos. */
+    private fun chooseAspect() {
+        AlertDialog.Builder(this)
+            .setTitle("Format de l'image")
+            .setSingleChoiceItems(aspectLabels, AppSettings.aspectMode.coerceIn(0, aspectLabels.size - 1)) { d, which ->
+                AppSettings.aspectMode = which
+                applyAspect()
+                toast("Format : ${aspectLabels[which]}")
+                d.dismiss()
+            }
+            .show()
+    }
+
+    /** Applique le format choisi à la zone vidéo (les commandes restent en plein écran). */
+    private fun applyAspect() {
+        val frame = playerView.findViewById<AspectRatioFrameLayout>(androidx.media3.ui.R.id.exo_content_frame) ?: return
+        val mode = AppSettings.aspectMode
+        val w = if (playerView.width > 0) playerView.width else resources.displayMetrics.widthPixels
+        val h = if (playerView.height > 0) playerView.height else resources.displayMetrics.heightPixels
+        val lp = (frame.layoutParams as? FrameLayout.LayoutParams)
+            ?: FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        if (mode == 3 || mode == 4) {
+            val r = if (mode == 3) 16f / 9f else 4f / 3f
+            var fw = w
+            var fh = (w / r).toInt()
+            if (fh > h) { fh = h; fw = (h * r).toInt() }
+            lp.width = fw
+            lp.height = fh
+            playerView.resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FILL
+        } else {
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT
+            playerView.resizeMode = when (mode) {
+                1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
+                2 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
+                else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+            }
+        }
+        lp.gravity = Gravity.CENTER
+        frame.layoutParams = lp
     }
 
     private class TrackOption(val label: String, val group: Tracks.Group?, val index: Int, val language: String?)

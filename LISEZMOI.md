@@ -13,6 +13,11 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 7.2 — format de l'image
+- Fiche film / série : les boutons Lire, Bande-annonce et Favoris ne sont plus coupés quand on les sélectionne.
+- Lecteur › Options (bouton réglages en bas) › Format de l'image : Automatique, Remplir l'écran (zoom),
+  Étirer, 16:9 ou 4:3. Le choix est gardé pour les vidéos suivantes.
+
 ## Nouveautés 7.1 — retour à la version d'avant VLC
 - Retour exact au lecteur d'avant VLC (celui de la 6.6) : mêmes fichiers, seul le numéro de version change
   pour que la mise à jour s'installe par-dessus.

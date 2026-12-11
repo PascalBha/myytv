@@ -9,17 +9,17 @@
 
     <View android:id="@+id/scrimV" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/tile_scrim"/>
 
-    <androidx.core.widget.NestedScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <androidx.core.widget.NestedScrollView android:id="@+id/scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:clipChildren="false" android:clipToPadding="false">
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="@dimen/screen_pad" android:clipChildren="false" android:clipToPadding="false" android:paddingStart="4dp" android:paddingTop="3dp" android:paddingBottom="3dp">
 
             <ImageView android:id="@+id/btnBack" android:layout_width="44dp" android:layout_height="44dp" android:background="@drawable/btn_round" android:clickable="true" android:contentDescription="@string/back" android:focusable="true" android:padding="11dp" android:src="@drawable/ic_back" android:tint="@color/text"/>
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="horizontal">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="horizontal" android:clipChildren="false" android:clipToPadding="false">
 
                 <ImageView android:id="@+id/poster" android:layout_width="@dimen/detail_poster_w" android:layout_height="@dimen/detail_poster_h" android:background="@drawable/poster_clip" android:contentDescription="@null" android:elevation="14dp" android:scaleType="centerCrop"/>
 
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="28dp" android:layout_weight="1" android:orientation="vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="28dp" android:layout_weight="1" android:orientation="vertical" android:clipChildren="false" android:clipToPadding="false">
 
                     <TextView android:id="@+id/kindLabel" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:letterSpacing="0.12" android:textColor="@color/bordeaux_light" android:textSize="13sp"/>
 
@@ -38,7 +38,7 @@
 
                     <TextView android:id="@+id/credits" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:ellipsize="end" android:maxLines="3" android:textColor="@color/text_dim" android:textSize="14sp" android:visibility="gone"/>
 
-                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:gravity="center_vertical" android:orientation="horizontal">
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:layout_marginStart="-2dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="10dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp" android:clipChildren="false" android:clipToPadding="false">
 
                         <LinearLayout android:id="@+id/btnPlay" android:layout_width="wrap_content" android:layout_height="54dp" android:background="@drawable/btn_primary" android:clickable="true" android:focusable="true" android:gravity="center_vertical" android:orientation="horizontal" android:paddingStart="22dp" android:paddingEnd="28dp">
 
