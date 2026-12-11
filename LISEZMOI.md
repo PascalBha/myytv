@@ -13,6 +13,16 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 7.1 — retour à la version d'avant VLC
+- Retour exact au lecteur d'avant VLC (celui de la 6.6) : mêmes fichiers, seul le numéro de version change
+  pour que la mise à jour s'installe par-dessus.
+
+## Nouveautés 7.0 — correctif films figés
+- Films et séries : réserve de lecture ramenée à un niveau sûr pour la mémoire du Fire Stick
+  (64 Mo, 50 s d'avance) — la 6.9 / 2.5 pouvait figer l'image ou rester sur écran noir.
+  On garde l'amélioration : après un ralentissement, reprise avec 5 s en réserve.
+- Plus de mémoire autorisée pour l'appli (largeHeap) : moins de blocages sur les petits Fire Stick.
+
 ## Nouveautés 6.9 — films plus fluides
 - Films et séries plus fluides : réserve de lecture bien plus grande (jusqu'à 2 min d'avance), et après
   un ralentissement du serveur la lecture attend d'avoir 6 s en réserve avant de repartir (fini le

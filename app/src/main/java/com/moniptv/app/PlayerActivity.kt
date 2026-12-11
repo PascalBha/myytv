@@ -73,8 +73,6 @@ class PlayerActivity : AppCompatActivity() {
     private var started = false
     /** Position à reprendre après une coupure (films, séries). */
     private var resumeAt = 0L
-    /** Film ou série (réserve plus grande, plus de patience avant de reconnecter). */
-    private var vodMode = false
     private val reconnect = Runnable { start() }
     /** Si l'image reste figée en chargement trop longtemps, on relance le flux. */
     /**
@@ -120,19 +118,15 @@ class PlayerActivity : AppCompatActivity() {
             .setReadTimeoutMs(20_000)
         val dataSource = DefaultDataSource.Factory(this, http)
 
-        // Mémoire tampon : le direct démarre vite ; les films et séries gardent beaucoup plus d'avance,
-        // et après une coupure ils attendent d'avoir 6 s en réserve avant de repartir
-        // (sinon : « ça tourne, ça repart, ça retourne » quand le serveur est lent).
-        val vod = Repo.playlist.getOrNull(intent.getIntExtra(EXTRA_INDEX, 0))?.kind != Kind.LIVE
-        vodMode = vod
+        // Mémoire tampon plus grande : absorbe les petites coupures du serveur ou du Wi-Fi
         val loadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                if (vod) 30_000 else 15_000,   // garder au moins 30 s (films) / 15 s (direct) d'avance
-                if (vod) 120_000 else 40_000,  // jusqu'à 2 min (films) / 40 s (direct) d'avance
-                if (vod) 3_000 else 1_500,     // démarrer dès 3 s (films) / 1,5 s (direct) chargées
-                if (vod) 6_000 else 2_000,     // après une coupure, repartir avec 6 s (films) / 2 s (direct)
+                15_000,  // garder au moins 15 s d'avance
+                40_000,  // jusqu'à 40 s d'avance
+                1_500,   // démarrer dès 1,5 s chargée
+                2_000,   // après une coupure, repartir dès 2 s chargées
             )
-            .setTargetBufferBytes((if (vod) 96 else 64) * 1024 * 1024)  // plafond 96 Mo / 64 Mo (Fire Stick)
+            .setTargetBufferBytes(64 * 1024 * 1024)  // plafond 64 Mo (raisonnable sur Fire Stick)
             .setPrioritizeTimeOverSizeThresholds(false)
             .build()
         // Décodage matériel, avec repli automatique sur un autre décodeur s'il échoue
@@ -157,9 +151,7 @@ class PlayerActivity : AppCompatActivity() {
                             Player.STATE_BUFFERING -> {
                                 playerView.removeCallbacks(stallWatchdog)
                                 // 1er démarrage : on laisse le temps au serveur ; coupure en cours de lecture : 10 s
-                                // coupure en cours de lecture : on laisse le temps de remplir la réserve
-                                // (25 s pour un film) avant de tout reconnecter
-                                playerView.postDelayed(stallWatchdog, if (started) (if (vodMode) 25_000 else 10_000) else 12_000)
+                                playerView.postDelayed(stallWatchdog, if (started) 10_000 else 12_000)
                             }
                             Player.STATE_ENDED -> {
                                 // Un direct ne « finit » jamais : le serveur a coupé, on reconnecte
