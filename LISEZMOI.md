@@ -13,6 +13,21 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 6.7 — VLC en secours
+- Lecteur VLC de secours intégré (libVLC) : la lecture démarre comme d'habitude ; si un problème est
+  détecté (son ou image non pris en charge — AC3, DTS, HEVC… —, format illisible, flux qui ne démarre pas),
+  l'appli bascule toute seule et tout de suite sur le lecteur VLC, à la même position.
+- Dans le lecteur VLC : OK = pause, gauche / droite = 10 s, haut / bas = chaîne (direct), Retour = quitter.
+- L'appli est plus lourde (environ 60 Mo) car le moteur VLC est dedans.
+
+## Nouveautés 6.6
+- Icône remise au format carré (plein cadre, sans déformation) : la Fire TV la met au centre de
+  la tuile et ajoute ses propres bandes grises sur les côtés pour les applis hors Appstore.
+
+## Nouveautés 6.5
+- Tuile Fire TV : l'icône de l'appli est maintenant elle-même au format large (16:9), dans tous
+  les dossiers où la Fire TV va la chercher, pour qu'elle remplisse la tuile.
+
 ## Nouveautés 6.4 — tuile Fire TV en grand
 - Tuile Fire TV en grand : pour une appli installée hors Appstore, la Fire TV ignore la bannière et
   prend l'icône de l'écran de démarrage. Cette icône est maintenant la bannière 16:9 elle-même,

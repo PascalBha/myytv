@@ -11,8 +11,11 @@ android {
         applicationId = "com.moniptv.app"
         minSdk = 21          // Android 5.0 : couvre les Fire TV Stick et vieilles box
         targetSdk = 35
-        versionCode = 45
-        versionName = "6.4"
+        versionCode = 48
+        versionName = "6.7"
+
+        // VLC : seulement les processeurs des Fire TV et des téléphones (fichier moins lourd)
+        ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
 
     // Signature fixe : les nouvelles versions s'installent par-dessus l'ancienne
@@ -39,6 +42,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    packaging {
+        jniLibs { useLegacyPackaging = true }
+    }
     kotlinOptions {
         jvmTarget = "17"
     }
@@ -61,6 +67,9 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
     implementation("androidx.media3:media3-ui:$media3")
+
+    // Lecteur de secours VLC (lit tous les formats : MKV, AC3, DTS, HEVC…)
+    implementation("org.videolan.android:libvlc-all:3.6.0")
 
     // Logos des chaînes / affiches
     implementation("io.coil-kt:coil:2.7.0")

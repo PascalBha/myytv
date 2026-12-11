@@ -20,7 +20,7 @@
             android:name=".LoginActivity"
             android:exported="true"
             android:banner="@drawable/banner"
-            android:icon="@drawable/banner"
+            android:icon="@mipmap/ic_launcher"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -64,6 +64,11 @@
 
         <activity
             android:name=".PlayerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.MonIPTV.Player"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <activity
+            android:name=".VlcPlayerActivity"
             android:exported="false"
             android:theme="@style/Theme.MonIPTV.Player"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
