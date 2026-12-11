@@ -13,6 +13,10 @@ de votre abonnement. L'application ne fournit aucun contenu elle-même.
   série ou un épisode. Pendant la lecture : bouton **☰** de la télécommande.
   Sur l'accueil, maintenir OK sur un favori pour le retirer.
 
+## Nouveautés 6.8 — retour au lecteur d'avant
+- Lecteur VLC de secours retiré (il posait problème sur la Fire TV) : retour au lecteur d'avant,
+  avec tous ses réglages (HLS puis TS automatique, reconnexion…). L'appli redevient légère.
+
 ## Nouveautés 6.7 — VLC en secours
 - Lecteur VLC de secours intégré (libVLC) : la lecture démarre comme d'habitude ; si un problème est
   détecté (son ou image non pris en charge — AC3, DTS, HEVC… —, format illisible, flux qui ne démarre pas),

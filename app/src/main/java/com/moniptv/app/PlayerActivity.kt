@@ -1,8 +1,6 @@
 package com.moniptv.app
 
-import android.content.Intent
 import android.os.Bundle
-import android.widget.Toast
 import android.view.KeyEvent
 import android.view.View
 import android.widget.ProgressBar
@@ -85,51 +83,11 @@ class PlayerActivity : AppCompatActivity() {
         if (!started && attempt + 1 < attempts.size) {
             attempt++
             start()
-            playerView.postDelayed(stallWatchdog, 10_000)
-        } else if (!started) {
-            // aucun format ne démarre : on passe tout de suite au lecteur VLC
-            switchToVlc("le flux ne démarre pas")
+            playerView.postDelayed(stallWatchdog, 12_000)
         } else {
             recover("chargement bloqué")
         }
     }
-
-    /** Le lecteur VLC a déjà été proposé pour ce programme (on ne boucle pas). */
-    private var switchedToVlc = false
-
-    /**
-     * Problème détecté (format, son ou image non pris en charge, flux qui ne démarre pas) :
-     * on rouvre le même programme dans le lecteur VLC, à la même position.
-     */
-    private fun switchToVlc(reason: String) {
-        if (switchedToVlc || isFinishing) return
-        switchedToVlc = true
-        val e = Repo.playlist.getOrNull(index)
-        val live = e?.kind == Kind.LIVE
-        val pos = if (live) 0L else (player?.currentPosition?.takeIf { it > 0 } ?: resumeAt)
-        playerView.removeCallbacks(stallWatchdog)
-        playerView.removeCallbacks(reconnect)
-        player?.stop()
-        Toast.makeText(this, "Lecture difficile ($reason) : passage au lecteur VLC", Toast.LENGTH_SHORT).show()
-        startActivity(
-            Intent(this, VlcPlayerActivity::class.java)
-                .putExtra(VlcPlayerActivity.EXTRA_INDEX, index)
-                .putExtra(VlcPlayerActivity.EXTRA_POS, pos)
-        )
-        finish()
-    }
-
-    /** Erreurs de décodage ou de format : ExoPlayer ne saura pas faire, VLC oui. */
-    private val vlcErrors = setOf(
-        PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
-        PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
-        PlaybackException.ERROR_CODE_DECODING_FAILED,
-        PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
-        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
-        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
-        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
-        PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
-    )
 
     private val hideOverlay = Runnable { overlay.visibility = View.GONE }
 
@@ -182,17 +140,6 @@ class PlayerActivity : AppCompatActivity() {
                 playerView.player = withSeekStep(p)
                 p.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) = onError(error)
-                    // son ou image dans un format que l'appareil ne sait pas lire (AC3, DTS, HEVC 10 bits…)
-                    override fun onTracksChanged(tracks: Tracks) {
-                        fun unreadable(type: Int): Boolean {
-                            val groups = tracks.groups.filter { it.type == type }
-                            return groups.isNotEmpty() && groups.none { g -> (0 until g.length).any { g.isTrackSupported(it) } }
-                        }
-                        when {
-                            unreadable(C.TRACK_TYPE_AUDIO) -> switchToVlc("son non pris en charge")
-                            unreadable(C.TRACK_TYPE_VIDEO) -> switchToVlc("image non prise en charge")
-                        }
-                    }
                     override fun onPlaybackStateChanged(state: Int) {
                         when (state) {
                             Player.STATE_READY -> {
@@ -582,7 +529,6 @@ class PlayerActivity : AppCompatActivity() {
         retries = 0
         started = false
         resumeAt = 0L
-        switchedToVlc = false
         playerView.removeCallbacks(reconnect)
         playerView.removeCallbacks(stallWatchdog)
         errorText.visibility = View.GONE
@@ -613,10 +559,6 @@ class PlayerActivity : AppCompatActivity() {
             p.prepare()
             return
         }
-        if (error.errorCode in vlcErrors) {
-            switchToVlc("format non pris en charge")
-            return
-        }
         val neverWorked = retries == 0 && p.currentPosition <= 0
         if (neverWorked && attempt + 1 < attempts.size) {
             // le flux n'a jamais démarré : on essaie l'autre format
@@ -631,11 +573,6 @@ class PlayerActivity : AppCompatActivity() {
             recover("le serveur refuse la connexion (code $http) : connexion de l'abonnement encore occupée", slow = true)
             return
         }
-        // aucun format n'a jamais démarré : VLC tout de suite plutôt que des reconnexions
-        if (neverWorked) {
-            switchToVlc("le flux ne démarre pas")
-            return
-        }
         recover(error.errorCodeName)
     }
 
@@ -644,10 +581,6 @@ class PlayerActivity : AppCompatActivity() {
         val p = player ?: return
         playerView.removeCallbacks(stallWatchdog)
         playerView.removeCallbacks(reconnect)
-        if (retries >= maxRetries && !switchedToVlc) {
-            switchToVlc(reason)
-            return
-        }
         if (retries >= maxRetries) {
             errorText.text = "Lecture impossible\n($reason)\nOK pour réessayer"
             errorText.visibility = View.VISIBLE

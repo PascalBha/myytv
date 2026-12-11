@@ -1,10 +1,7 @@
-My TV 6.4 - tuile Fire TV en grand
+My TV Fire TV 6.8 - retour au lecteur d'avant (sans VLC)
 
 1. Dépôt « myytv » sur GitHub : Add file > Upload files.
-2. Ouvrez ce dossier, sélectionnez LISEZMOI.md ET le dossier app, et glissez-les
-   (pas le dossier « MyTV mise a jour 6.4 » lui-même). Commit changes.
-3. Onglet Actions : ATTENDEZ la coche verte (environ 5 minutes).
-4. Downloader, même code : l'installation doit indiquer 6.4.
-5. Débranchez la clé Fire TV 10 secondes et rebranchez-la pour que la tuile se mette à jour.
-   Si elle reste petite : désinstallez l'appli (Paramètres > Applications) et réinstallez-la.
-   Les identifiants sont à retaper dans ce cas.
+2. Ouvrez ce dossier, sélectionnez LISEZMOI.md ET le dossier app, glissez-les. Commit changes.
+   (Le fichier VlcPlayerActivity.kt est volontairement vide : il remplace l'ancien, rien à supprimer.)
+3. Onglet Actions : attendez la coche verte.
+4. Downloader, même code : l'installation doit indiquer 6.8.
